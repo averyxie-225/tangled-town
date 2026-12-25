@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tangled Town</title>
+<meta name="claude:search" content="A 3D outbreak-tracing game set in a small valley town. You run around as a health officer or a townsperson, test and interview people, send the sick to hospital and work out who infected whom before time runs out. Plays in English or Chinese. Similar to contact-tracing and detective games.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;900&display=swap">
+<style>
+/* VOICE an immersive game with stakes
+   IDEA a living valley you run through, where standing close is how fever spreads
+   PICTURE the 3D valley fills the whole screen, people and all
+   COLOUR the world's own light; aubergine glass panels, cream text, marigold buttons, red for danger
+   TYPE Lilita One + Nunito
+   LAYOUT world full bleed; status top, map bottom left, prompt bottom centre, drawer right */
+:root{color-scheme:dark;--ink:#fff3d6;--glass:rgba(34,15,42,.86);--gold:#f6b93b;--dark:#2b1436;--line:rgba(255,243,214,.2);--red:#ff7a6e;--family:#e8a766;--love:#ff8ac4;--friend:#6fd6e4;--work:#b3b6ff;--rival:#c9c3cc}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#1d2a30;color:var(--ink);font:500 16px/1.45 Nunito,system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.08;margin:0}
+h1{font-size:44px}
+h2{font-size:26px}
+h3{font-size:18px;margin-top:14px}
+p{margin:6px 0}
+button{font:700 16px Nunito,sans-serif;min-height:44px;border-radius:12px;border:2px solid var(--gold);background:rgba(43,20,54,.55);color:var(--ink);padding:6px 12px;cursor:pointer}
+button:hover:not(:disabled){background:rgba(246,185,59,.25)}
+button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+button:focus-visible,.tok:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button small{display:block;font-size:13px;font-weight:500;line-height:1.25}
+.go{background:var(--gold);color:var(--dark)}
+.go:hover:not(:disabled){background:#ffd06a}
+#top{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;background:linear-gradient(rgba(20,8,26,.78),rgba(20,8,26,0));pointer-events:none;font-weight:900;text-shadow:0 1px 4px #000}
+#top b{font:400 20px "Lilita One",sans-serif;margin-left:5px;color:var(--gold)}
+#top button{pointer-events:auto;text-shadow:none}
+#top .sp{flex:1}
+#sun{position:fixed;top:0;left:0;right:0;height:5px;background:rgba(0,0,0,.35)}
+#clock{height:100%;width:0;background:linear-gradient(90deg,#ffe08a,#f08a3c 80%,#5a4a9a)}
+#goals{position:fixed;left:14px;top:64px;display:grid;gap:2px;background:var(--glass);padding:8px 14px;border-radius:14px;font-weight:700;font-size:15px;pointer-events:none}
+#goals span{display:flex;justify-content:space-between;gap:14px}
+#goals b{font:400 18px 'Lilita One',sans-serif;color:var(--gold)}
+#goals b.bad{color:var(--red)}
+.good{color:#86e0a8}
+.cases{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.cases button{display:flex;gap:8px;align-items:center;text-align:left;border-color:var(--line)}
+.cases button[aria-pressed=true]{border-color:var(--gold);background:rgba(246,185,59,.2)}
+.checks{list-style:none;padding:0;font-size:18px;font-weight:700}
+.checks b{display:inline-block;width:24px}
+.goalist{margin:6px 0;padding-left:26px;font-size:18px}
+.days{list-style:none;padding:0;margin:6px 0 12px}
+.days li{display:grid;grid-template-columns:84px minmax(0,1fr);border-top:1px solid var(--line);padding:5px 0}
+.days li>b:first-child{color:var(--gold)}
+#tip{position:fixed;left:50%;transform:translateX(-50%);top:70px;background:var(--glass);padding:8px 16px;border-radius:14px;font-weight:900;text-align:center;max-width:92vw}
+#tip:empty{display:none}
+#mini{position:fixed;left:14px;bottom:14px;width:232px;height:158px;border-radius:14px;border:2px solid rgba(255,243,214,.6)}
+#use{position:fixed;left:50%;transform:translateX(-50%);bottom:34px;display:flex;gap:10px;align-items:center;background:var(--glass);padding:8px 18px;border-radius:18px;font-size:18px;text-align:left}
+#big{position:fixed;left:0;right:0;top:20%;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 2px 14px #000}
+#big.on{opacity:1}
+#big b{display:block;font:400 52px/1.05 "Lilita One",sans-serif}
+#big span{font-weight:900;font-size:18px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:112px;background:var(--glass);border:2px solid var(--gold);padding:10px 18px;border-radius:14px;font-weight:700;max-width:min(560px,92vw);opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+#danger{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;box-shadow:inset 0 0 140px 30px #c81e2b}
+#danger:after{content:"Too close! Someone here is coughing.";position:absolute;left:0;right:0;bottom:170px;text-align:center;font-weight:900;font-size:19px;text-shadow:0 2px 8px #000}
+#fade{position:fixed;inset:0;background:#06030a;opacity:0;pointer-events:none;transition:opacity .8s}
+#fade.on{opacity:1}
+#panel{position:fixed;right:0;top:0;bottom:0;width:min(430px,100%);background:var(--glass);backdrop-filter:blur(8px);padding:14px 16px 30px;overflow:auto;border-left:2px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.tabs button{padding:4px}
+.tabs button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
+.who{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center}
+.por{width:40px;height:40px;border-radius:50%;object-fit:cover;border:3px solid #fff3d6;flex:none}
+.por.big{width:92px;height:92px}
+.por.sI,.por.sH{border-color:#ff5a4d}
+.por.sR{border-color:#4fc3d4}
+.por.sX{filter:grayscale(1);opacity:.5}
+.bad{color:var(--red)}
+.pow{font-size:15px}
+.acts,.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.pick{grid-template-columns:minmax(0,1fr)}
+.pick button{text-align:left}
+.coin{font-size:13px;font-weight:900;color:var(--gold);white-space:nowrap}
+.tie{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left;padding:6px 0}
+.pips{letter-spacing:2px;color:var(--gold);white-space:nowrap}
+.chip{margin:4px 6px 4px 0;padding:4px 14px}
+.meter{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%}
+.rd{border-top:1px solid var(--line);padding:6px 0;font-size:15px;margin:0}
+.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--glass);backdrop-filter:blur(9px);border:2px solid var(--line);border-radius:22px;padding:20px 22px}
+#cast{width:min(1000px,calc(100% - 24px))}
+.faces{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;margin:12px 0}
+.faces button{border-color:transparent;padding:6px 2px;font-size:15px;line-height:1.15}
+.faces button[aria-pressed=true]{border-color:var(--gold);background:rgba(246,185,59,.2)}
+.faces img{width:78px;height:78px;border-radius:50%;display:block;margin:0 auto 4px;object-fit:cover}
+.castend{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.castend p{flex:1 1 300px}
+.castend .go,#wake,#gotit{min-width:180px;font-size:18px}
+.note{font-size:14px;opacity:.85}
+.askp{display:flex;gap:10px;margin-bottom:10px}
+#report ul{list-style:none;padding:0;margin:10px 0}
+#report li{border-top:1px solid var(--line);padding:8px 0}
+.stars{font-size:38px;color:var(--gold);line-height:1.1}
+.stories{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:4px 18px;margin-top:10px}
+.stories div{display:flex;gap:10px;border-top:1px solid var(--line);padding:8px 0}
+.stories p{margin:0;font-size:15px}
+#web{width:auto;text-align:center}
+.wh{display:flex;justify-content:space-between;align-items:center}
+#web text{font:900 15px Nunito,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#22102a;stroke-width:5px}
+.tok{cursor:pointer}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;justify-content:center}
+.key span{display:inline-flex;gap:6px;align-items:center}
+.key i{width:22px;border-top:4px solid}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin:12px 0}
+.steps h3{margin:0 0 2px;color:var(--gold)}
+.steps p{margin:0}
+kbd{display:inline-block;min-width:28px;text-align:center;border:2px solid var(--ink);border-radius:7px;padding:0 6px;font:900 14px Nunito,sans-serif}
+#joy{position:fixed;left:22px;bottom:150px;width:124px;height:124px;border-radius:50%;background:rgba(255,243,214,.16);border:2px solid rgba(255,243,214,.5);touch-action:none;display:none}
+#knob{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:rgba(246,185,59,.9)}
+body.touch.play #joy{display:block}
+body.touch #mini{width:150px;height:102px}
+body.pan #top{right:430px}
+body.pan #goals{top:118px}
+.go .coin{color:var(--dark)}
+body:not(.play) #top,body:not(.play) #mini,body:not(.play) #tip,body:not(.play) #goals,body:not(.play) #use,body:not(.play) #danger,body:not(.play) #sun{display:none}
+.tcol{display:none}
+body.touch .tcol{display:inline}
+body.touch .kcol{display:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#22102a;text-align:center;padding:20px}
+#load .lb{width:min(380px,80vw);height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+#lbar{height:100%;width:0;background:var(--gold);transition:width .2s}
+@media(max-width:700px){body.pan #top,body.pan #tip,body.pan #goals{display:none}#top{gap:4px 8px;font-size:14px;padding:9px 10px}#top b{font-size:16px;margin-left:3px}#top button{padding:4px 9px;font-size:14px}#top .sp{flex-basis:100%;height:0}#goals{left:10px;top:154px;font-size:13px;padding:6px 10px}#goals b{font-size:15px}.days li{grid-template-columns:70px minmax(0,1fr)}#tip{top:238px;font-size:14px;width:max-content}#mini{bottom:22px!important}.steps{grid-template-columns:minmax(0,1fr)}#big{top:40%}#big b{font-size:36px}.faces{grid-template-columns:repeat(4,minmax(0,1fr))}.faces img{width:56px;height:56px}.faces button{font-size:14px}.card{padding:14px}#use{bottom:22px;left:auto;right:12px;transform:none;font-size:16px;padding:6px 12px}h2{font-size:22px}}
+#lang{position:fixed;top:12px;right:12px;z-index:9;min-height:40px;padding:4px 14px;background:rgba(34,15,42,.9)}
+@media(prefers-reduced-motion:reduce){#big,#toast,#fade{transition:none}}
+</style></head><body>
+<canvas id="view" aria-label="3D view of the valley"></canvas>
+<div id="danger"></div><div id="sun"><div id="clock"></div></div>
+<div id="top"><span>You<b id="role"></b></span><span>Day<b id="sday"></b></span><span>Actions<b id="sap"></b></span><span>Coins<b id="scash"></b></span><span>Morale<b id="smor"></b></span><span>Weather<b id="swx"></b></span><span class="sp"></span><button id="b-case">Case file</button><button id="b-virus">Virus</button><button id="b-val">Valley</button><button id="b-web">Ties</button><button id="b-help">Help</button><button id="b-snd">Sound on</button><button class="go" id="next">End the day</button></div>
+<div id="goals"><span>Infected in hospital<b id="gsafe"></b></span><span>Sources found<b id="gtr"></b></span><span>Your risk tonight<b id="grisk"></b></span></div><div id="tip" role="status"></div><canvas id="mini" width="464" height="316" aria-label="Map"></canvas><div id="joy"><div id="knob"></div></div><button id="use" hidden></button>
+<div id="big"></div><div id="toast" role="status"></div>
+<aside id="panel" hidden></aside>
+<section id="guide" class="card" hidden><h2>Your mission</h2><p>A virus is spreading in the valley. You have 12 days. <b>To win, do all three:</b></p><ol class="goalist"><li><b>Track it.</b> Find who infected each person.</li><li><b>Stop it.</b> Send every infected person to hospital.</li><li><b>Stay well.</b> If you catch it, you lose.</li></ol><div class="steps">
+<div><h3>Move</h3><p class="kcol"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrow keys to run. Drag the mouse to look.</p><p class="tcol">Push the round pad to run. Drag the screen to look.</p></div>
+<div><h3>1. Find the sick</h3><p>Follow the yellow light. <span class="kcol">Press <kbd>E</kbd></span><span class="tcol">Tap the button</span> near a person to act. Test people who seem fine.</p></div>
+<div><h3>2. Send to hospital</h3><p>Nobody can catch it from them there. They get cured.</p></div>
+<div><h3>3. Interview</h3><p>They tell you who they met. This also works at the hospital.</p></div>
+<div><h3>4. Solve the case</h3><p>Open the <b>Case file</b><span class="kcol"> (<kbd>C</kbd>)</span>. Pick who gave it to them. Look for someone who was already sick.</p></div>
+<div><h3>5. Keep 3 steps away</h3><p>The screen glows red when you are too close. Wear a mask from the Valley menu.</p></div></div>
+<p>You get 5 actions a day. Press <b>End the day</b> when you are done. Read <b>Virus</b><span class="kcol"> (<kbd>V</kbd>)</span> for symptoms and the cure.</p><p><button class="go" id="gotit">Got it</button></p></section>
+<section id="case" class="card" hidden></section>
+<section id="virus" class="card" hidden><div class="wh"><h2>Magpie fever</h2><button id="virusx">Close</button></div><p class="note">This virus is made up for the game.</p><div class="steps">
+<div><h3>How it spreads</h3><p>In drops from coughs and breath. The longer you stand close, the higher the risk. Beyond 3 steps you are safe.</p></div>
+<div><h3>What changes the risk</h3><p>Masks cut it a lot. Rain makes it worse, sun makes it better. Family and couples spread it most.</p></div>
+<div><h3>In places</h3><p>Dirty places with many coughing strangers can infect people too. Clean them. Ships bring new virus to the harbor.</p></div>
+<div><h3>Hidden carriers</h3><p>About 1 in 7 infected people never feels sick, but can still spread it. Finn is often one. Only a test finds them.</p></div></div>
+<h3>Symptoms, day by day</h3><ol class="days"><li><b>Day 0</b><span>They catch it. Nothing shows.</span></li><li><b>Day 1</b><span>Feels fine. Cannot spread it. A test finds nothing.</span></li><li><b>Day 2</b><span>Feels fine, but <b>can spread it</b>. A test works now.</span></li><li><b>Day 3</b><span>Sore throat, dry cough. The face turns pink.</span></li><li><b>Day 4</b><span>Fever, heavy cough. Walks slowly. The face turns red.</span></li><li><b>Day 5</b><span>Black and white patches, chills, very tired. The face looks gray.</span></li><li><b>Day 6 on</b><span>Hard to breathe. May collapse.</span></li></ol>
+<div class="steps"><div><h3>Cure</h3><p>It does not go away at home. In hospital it is cured in 3 days. With medicine, overnight. Cured people cannot catch it again.</p></div>
+<div><h3>Danger</h3><p>Go to hospital early. Those who collapse first may die. Elsie, Hugo and Dov are at highest risk. Nursing and medicine help.</p></div>
+<div><h3>Vaccine</h3><p>Research it in the Valley menu. It makes infection 80% less likely.</p></div>
+<div><h3>Hospital</h3><p>6 beds. Medicine frees beds faster.</p></div></div></section>
+<section id="cast" class="card" hidden></section><section id="ask" class="card" hidden></section><section id="report" class="card" hidden></section><section id="web" class="card" hidden></section><section id="end" class="card" hidden></section>
+<div id="fade"></div><div id="load"><h1>Tangled Town</h1><p id="ltxt">Loading</p><div class="lb"><div id="lbar"></div></div></div>
+<button id="lang" lang="zh-Hans">中文</button>
+<script>{const h=location.hash.slice(1);let l=h==='zh'||h==='en'?h:null;try{l=l||localStorage.getItem('tt3-lang')}catch(e){}l=l||(/^zh/i.test(navigator.language||'')?'zh':'en');window.LANG=l;
+window.setLang=n=>{try{localStorage.setItem('tt3-lang',n)}catch(e){}try{location.hash=n}catch(e){}location.reload()};
+const b=document.getElementById('lang');if(b)b.onclick=()=>setLang(l==='zh'?'en':'zh');
+['lib/three.min.js','lib/Sky.js','people.js'].concat(l==='zh'?['zh/page.js','zh/world.js','zh/game.js']:['world.js','game.js']).forEach(u=>{const s=document.createElement('script');s.src=u;s.async=false;document.head.appendChild(s)})}</script></body></html>

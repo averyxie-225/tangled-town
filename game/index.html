@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tangled Town</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;900&display=swap">
+<style>
+/* VOICE game, playful with stakes
+   IDEA a felt board game of a river valley: people are tokens, relationships are coloured yarn
+   PICTURE the valley map with six places, roads, bridges and where everyone is today
+   COLOUR marigold ground, aubergine ink, white cards, virus red
+   TYPE Lilita One + Nunito
+   LAYOUT board left and character card right; on a phone the board first, then the card */
+:root{color-scheme:light dark;--bg:light-dark(#f6b93b,#2a1433);--ink:light-dark(#2b1436,#fdeecf);--board:light-dark(#fbd277,#3a1e46);--card:light-dark(#fffaf0,#45264f);--line:light-dark(#2b143633,#fdeecf33);--btn:light-dark(#2b1436,#f6b93b);--btnk:light-dark(#fffaf0,#2b1436);--red:light-dark(#c81e2b,#ff7a6e);--family:light-dark(#8a4b08,#e8a766);--love:light-dark(#d1217c,#ff8ac4);--friend:light-dark(#0b6e7f,#6fd6e4);--work:light-dark(#4b4fb3,#b3b6ff);--rival:light-dark(#4a4a4a,#c9c3cc);--halo:light-dark(#fff3d0,#2a1433)}
+:root{--land:light-dark(#f7dc94,#463052);--sea:light-dark(#4fb0c0,#1d5a73);--road:light-dark(#a9743a,#8c6f96);--peak:light-dark(#d9a24f,#5d4569);--field:light-dark(#b9b84a,#6d7a3c);--unk:light-dark(#b8a9b5,#7b6a83)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding:14px 16px 36px}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:34px}
+h2{font-size:24px}
+h3{font-size:18px}
+p{margin:0}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:10px}
+header .sub{flex:1 1 220px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-weight:900}
+.stats b{font:400 22px "Lilita One",sans-serif;margin-left:4px}
+.views{display:flex;gap:8px;padding:10px 12px}
+.views button[aria-pressed=true],.tabs button[aria-selected=true]{background:var(--btn);color:var(--btnk)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.coin{font-size:13px;font-weight:900;color:var(--red);white-space:nowrap}
+button:disabled .coin{color:inherit}
+.meter{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%}
+.chip{margin:4px 6px 4px 0;padding:4px 14px}
+.rd{border-top:1px solid var(--line);padding:6px 0;font-size:15px}
+.key u{width:13px;height:13px;border-radius:50%}
+.main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px}
+.board{background:var(--board);border-radius:22px;overflow:hidden}
+.fig{position:relative;height:640px}
+#guide{margin-bottom:14px}
+.gh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.aim{font-size:17px;margin:8px 0 12px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pic{background:var(--board);border-radius:14px;padding:8px;margin-bottom:8px}
+.pic svg{display:block;width:100%;height:96px}
+.steps p,.two p,.plain{font-size:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.plain{margin:6px 0 0;padding-left:22px}
+.two p{margin-top:6px}
+#gotit2{width:100%;margin-top:16px}
+#tip{flex:1 1 200px;font-weight:900;align-self:center}
+.views{flex-wrap:wrap}
+@media(max-width:760px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.steps,.two{grid-template-columns:minmax(0,1fr)}}
+#jump{display:none}
+body:not(.picking) header .sub{display:none}
+header .stats{margin-left:auto}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 14px 12px;font-size:14px;font-weight:700}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:22px;height:0;border-top:4px solid}
+.card{background:var(--card);border-radius:22px;padding:16px}
+.who{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center}
+.who svg{width:76px;height:76px}
+.pow{margin:10px 0;font-size:15px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+button{font:700 16px Nunito,sans-serif;min-height:44px;border-radius:12px;border:2px solid var(--btn);background:transparent;color:var(--ink);padding:6px 10px;cursor:pointer}
+button:hover:not(:disabled){background:color-mix(in srgb,var(--btn) 14%,transparent)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,g:focus-visible{outline:3px solid var(--red);outline-offset:2px;border-radius:12px}
+button small{display:block;font-size:13px;font-weight:500;line-height:1.2}
+.go{background:var(--btn);color:var(--btnk);font-size:17px;padding:6px 20px}
+.go:hover:not(:disabled){background:color-mix(in srgb,var(--btn) 85%,var(--red))}
+.tie{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;font-size:15px;padding:4px 0}
+.tie i{width:12px;height:12px;border-radius:50%}
+.pips{letter-spacing:2px;white-space:nowrap;color:var(--red)}
+.row{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px;margin-top:14px}
+#feed{list-style:none;margin:8px 0 0;padding:0;max-height:390px;overflow:auto}
+#feed li{padding:7px 0;border-top:1px solid var(--line)}
+#feed li.bad{color:var(--red);font-weight:700}
+#feed li.day{font-family:"Lilita One",sans-serif;font-size:18px}
+.help li{margin:4px 0}
+.help ul{padding-left:20px;margin:8px 0}
+.note{font-size:14px}
+#end,#ask,#cast{margin-bottom:14px}
+#cast .faces{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin:10px 0}
+#cast .faces button{border-color:transparent;padding:4px;font-size:14px;line-height:1.15}
+#cast .faces button[aria-pressed=true]{border-color:var(--red)}
+#cast .faces svg{width:56px;height:56px;display:block;margin:0 auto 2px}
+body.picking .stats,body.picking #next{display:none}
+body.picking .main{opacity:.55}
+#cast .end{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+#cast .end p{flex:1 1 260px}
+#ask{border:4px solid var(--red)}
+#ask .acts{margin-bottom:0}
+.pick{display:grid;gap:8px;margin:10px 0}
+.pick button{text-align:left;width:100%}
+#end .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 22px;margin-top:10px}
+#end .grid p{border-top:1px solid var(--line);padding:7px 0;font-size:15px}
+.stars{font-size:32px;color:var(--red);line-height:1.2}
+.tok{cursor:pointer}
+svg text{font-family:Nunito,sans-serif;font-weight:900;paint-order:stroke;stroke:var(--halo);stroke-width:5px;stroke-linejoin:round;fill:var(--ink)}
+.pulse{animation:pu 1.6s ease-in-out infinite}
+@keyframes pu{50%{stroke-opacity:.25}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+@media(max-width:860px){.main,.row{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:8px 16px;background:var(--bg);border-top:2px solid var(--line)}.bar button,header .bar .go{flex:1 1 0}#jump{display:block}body.picking .bar{display:none}.wrap{padding-bottom:90px}header .stats{margin-left:0}.card,.board{scroll-margin-top:8px}}
+@media(max-width:600px){.fig{height:760px}#cast .faces{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}#cast .faces button{padding:2px 0}#cast .faces svg{width:46px;height:46px}#cast{padding:12px}#cast .end p{flex-basis:100%}#cast .go{width:100%}h1{font-size:30px}header .go{flex:1 1 100%}}
+</style></head><body><div class="wrap">
+<header><h1>Tangled Town</h1><button id="how">How to play</button><p class="sub">Magpie fever spreads through people and places. Stop it without breaking the valley.</p>
+<div class="stats"><span id="role"></span><span>Day<b id="sday"></b></span><span>Actions<b id="sap"></b></span><span>Coins<b id="scash"></b></span><span>Morale<b id="smor"></b></span><span>Weather<b id="swx"></b></span></div><div class="bar"><button id="jump">See actions</button><button class="go" id="next">End the day</button></div></header>
+<section id="guide" class="card" hidden aria-label="How to play"><div class="gh"><h2>How to play</h2><button class="go" id="gotit">Got it</button></div>
+<p class="aim"><b>Your job:</b> a virus is spreading in the valley. Get through 18 days. Keep people healthy, and keep them friends.</p>
+<ol class="steps">
+<li><div class="pic" id="g1"></div><h3>1. Choose who you are</h3><p>Pick the health officer for your first game. Later, play as a character with a personal goal.</p></li>
+<li><div class="pic" id="g2"></div><h3>2. Look at the faces</h3><p>A red ring means sick. A blue ring means recovered. A dashed ring means staying home. Someone who looks well may still have the virus.</p></li>
+<li><div class="pic" id="g3"></div><h3>3. Look at the places</h3><p>Green is low virus, yellow is medium, orange is high and red is an outbreak. Gray means nobody has checked yet.</p></li>
+<li><div class="pic" id="g4"></div><h3>4. Tap, then choose an action</h3><p>Tap a person or a place. Or open the Valley tab for big actions. You get 4 actions a day. Some cost coins.</p></li>
+<li><div class="pic" id="g5"></div><h3>5. Watch the lines</h3><p>Lines show who is close. A thick line means closer. Close people infect each other more, but they are also better nurses.</p></li>
+<li><div class="pic" id="g6"></div><h3>6. End the day</h3><p>The virus spreads and people move. Read the Town story to see what happened. Then plan the next day.</p></li>
+</ol>
+<div class="two"><div><h3>A good first day for the officer</h3><ol class="plain"><li>Tap the sick person. Press <b>Quarantine</b>.</li><li>Press <b>Nurse</b> and choose someone close.</li><li>Tap the <b>Harbor</b>. Press <b>Clean and air out</b>.</li><li>Open the <b>Valley</b> tab. Press <b>Stop the ferry</b>.</li><li>Press <b>End the day</b>.</li></ol></div>
+<div><h3>How it ends</h3><p>You can win up to 3 stars. The last screen says how you earned each one.</p><p><b>You lose if</b> morale hits 0, if 5 of the 6 places have outbreaks, or if your own character dies.</p><h3 style="margin-top:10px">If you get stuck</h3><p>A gray button cannot be used now. The small words on it say why. The tip above the map says what to try next.</p></div></div><button class="go" id="gotit2">Got it, let’s play</button></section>
+<div id="cast" class="card" hidden></div>
+<div id="end" class="card" hidden></div>
+<div id="ask" class="card" hidden></div>
+<div class="main"><div class="board"><div class="views"><button id="v-map">Map</button><button id="v-web">Relationships</button><p id="tip" role="status"></p></div><div class="fig"><svg id="web" role="group" aria-label="Map of characters and their relationships"></svg></div>
+<div class="key" id="key"></div></div><div class="card" id="panel" aria-live="polite"></div></div>
+<div class="row"><section class="card"><h2>Town story</h2><ul id="feed"></ul></section>
+<section class="card help"><h2>More rules</h2><ul>
+<li>Play as a character with a personal goal, or as the health officer.</li>
+<li>You get 4 actions a day for 18 days. Some actions also cost coins.</li>
+<li><b>Person, Place and Valley</b> each have their own actions. Tap a token or a place on the map.</li>
+<li>Each place has a virus level. You cannot see it until someone checks it, or it becomes an outbreak.</li>
+<li>Fever spreads between people who share a place or can reach each other, and along open roads between places.</li>
+<li>Blocking bridges can cut the valley in half. Storms close them for a day.</li>
+<li>A character must be in the same place as someone to help them. Friends can still talk from afar.</li>
+<li>If Trace says someone is hiding a person, Talk to find the secret tie.</li>
+<li>Close people infect each other more, but nurse each other better.</li>
+<li>You lose if morale hits 0, you die, or 5 of 6 places have outbreaks.</li></ul>
+<button id="again">New game</button><p class="note" style="margin-top:8px">Magpie fever is made up, and so are its numbers. This is a game, not health advice.</p></section></div>
+</div><script>{
+const C={
+hugo:['Hugo Lund','Mayor',61,.25,'While well: people in quarantine sneak out half as often.',0,0,'#7a1f3d','#f0c9a0','#b9b2aa','hat'],
+ada:['Dr. Ada Okafor','Doctor',44,.1,'While well: serious illness is half as likely.',1.06,.06,'#0b6e7f','#7b4a2d','#24140f','bun'],
+ben:['Ben Ruiz','Nurse',33,.1,'While well: one free test each day, with no coin.',2,-.02,'#3d8f5f','#c98d5e','#2d1a10','short'],
+leo:['Leo Ruiz','Farmer',36,.15,'If Leo and Dov are both out, the town goes hungry: morale −5 a day.',3,.06,'#a35a12','#b97a4c','#4a2a14','straw'],
+cleo:['Cleo Park','Reporter',29,.08,'While well: each day may uncover one secret tie.',.03,1,'#c81e6b','#eec39a','#1c1420','long'],
+ivy:['Ivy Chen','Pharmacist',38,.1,'While well: masks last 6 days, not 3.',1.1,.98,'#4b4fb3','#f0cba4','#191320','bob'],
+dov:['Dov Stein','Baker',57,.22,'While well: fresh bread, morale +1 a day.',2.04,1.06,'#e9e2d4','#e9b98d','#6b4a35','chef'],
+elsie:['Elsie Moss','Grandmother',78,.5,'While well: Talk mends a tie twice as much. Very high risk.',3,.96,'#8d6bb8','#f2cfae','#e8e4ea','bun'],
+jonah:['Jonah Bell','Musician',27,.06,'While well: morale +1 a day, but meets everyone more often.',.06,2,'#d9480f','#8a5633','#1d110b','puff'],
+kaya:['Kaya Bell','Teacher',41,.1,'While well: one free Talk each day.',1,1.94,'#127a5a','#8f5b38','#2a1810','long'],
+finn:['Finn Moss','Schoolchild',10,.02,'Often carries the fever without looking sick.',2.04,2,'#e8b10a','#f2cfae','#b5541c','short'],
+gia:['Gia Moss','Bus driver',42,.1,'While well: delivers to homes, so quarantine costs no morale.',3,1.95,'#1f5fa8','#eec39a','#8a3b16','cap']};
+const ids=Object.keys(C),nm=i=>C[i][0].replace('Dr. ','').split(' ')[0];
+const TY={family:['Family',.36],love:['Love',.38],friend:['Friends',.24],work:['Work or school',.21],rival:['Rivals',.1]};
+const KNOWN=[['hugo','cleo','rival',2],['ada','ben','work',3],['ben','leo','love',4],['ada','ivy','work',3],['cleo','jonah','love',4],['jonah','kaya','family',3],['kaya','finn','work',3],['finn','gia','family',5],['gia','elsie','family',4],['finn','elsie','family',4],['dov','elsie','friend',4],['dov','leo','rival',2],['cleo','ivy','friend',3],['dov','kaya','friend',3],['ben','dov','friend',2],['kaya','ivy','friend',3],['hugo','ada','work',2]];
+const SECRET=[['hugo','ivy','friend',3,'Hugo and Ivy have been meeting to fix the town budget off the books.'],['jonah','ivy','love',3,'Jonah has been writing love songs for Ivy. Cleo did not know.'],['leo','elsie','friend',3,'Leo and Elsie run a late-night card game.'],['ben','cleo','friend',3,'Ben has been leaking hospital news to Cleo.'],['gia','dov','love',4,'Gia and Dov are secretly dating.'],['hugo','elsie','family',4,'Elsie is the mother Hugo never told anyone about.'],['ada','dov','friend',3,'Ada has been treating Dov\'s heart trouble off the record.'],['finn','jonah','friend',4,'Jonah gives Finn secret drum lessons.'],['hugo','kaya','love',3,'Kaya and Hugo were once married, and still write to each other.']];
+// ---------- places ----------
+const PL={
+harbor:['Harbor','Ships arrive here from Port Vale, sometimes with the fever.',.03,.7],
+market:['Market','Shops and the pharmacy. Earns the valley money.',.37,.78],
+hill:['Hospital Hill','Hospital and town hall.',.3,.12],
+school:['School','Classrooms and family homes.',.68,.14],
+riverside:['Riverside','Music hall and older homes.',.7,.8],
+farm:['Farm','Grows the valley’s food.',.98,.45]};
+const pls=Object.keys(PL),pn=d=>PL[d][0];
+const RD=[['harbor','market','Dock Road'],['harbor','hill','Coast Road'],['market','hill','Hill Road'],['hill','school','High Bridge',1],['market','school','Old Bridge',1],['market','riverside','Low Bridge',1],['school','farm','Farm Lane'],['riverside','farm','Mill Lane']];
+const LIVE={hugo:['hill','hill'],ada:['market','hill'],ben:['farm','hill'],leo:['farm','farm'],cleo:['harbor','harbor'],ivy:['market','market'],dov:['market','market'],elsie:['riverside','riverside'],jonah:['riverside','riverside'],kaya:['harbor','school'],finn:['school','school'],gia:['school','bus']};
+const homeOf=i=>LIVE[i][0],workOf=i=>LIVE[i][1]==='bus'?pls[G.day%6]:LIVE[i][1];
+const WX={sun:['Sunny','People stay outdoors. Fever spreads 25% less.',.75],cloud:['Cloudy','Normal spread.',1],rain:['Rainy','People crowd indoors. Fever spreads 25% more.',1.25],storm:['Stormy','All three bridges are closed today.',1.1]};
+const roll=()=>{const x=rnd();return x<.3?'sun':x<.6?'cloud':x<.87?'rain':'storm'};
+const shut=r=>G.rd[r[2]]>0||(r[3]&&G.wx==='storm');
+const near=d=>RD.filter(r=>!shut(r)&&(r[0]===d||r[1]===d)).map(r=>r[0]===d?r[1]:r[0]);
+function dist(a,b){if(a===b)return 0;let f=[a],s=[a],n=0;while(f.length){n++;const x=[];for(const d of f)for(const e of near(d)){if(e===b)return n;if(!s.includes(e)){s.push(e);x.push(e)}}f=x}return 99}
+const lvl=h=>h<15?0:h<35?1:h<60?2:3,LV=['Low','Medium','High','Outbreak'];
+const known=d=>G.over?G.h[d]:G.h[d]>=60?G.h[d]:G.k[d]?G.k[d][0]:null;
+const addH=(d,x)=>{G.h[d]=Math.max(0,Math.min(100,G.h[d]+x))};
+const here=d=>ids.filter(i=>P(i).loc===d&&!'XH'.includes(seen(i)));
+const pay=x=>{G.cash=Math.max(0,G.cash+x)};
+// ---------- state ----------
+const got=i=>!!P(i).by,mine=t=>!!G.me&&(t.a===G.me||t.b===G.me),vis=t=>!t.hid||t.kn||mine(t)||!!G.over;
+const DAYS=18;
+let G,sel,tab='p',place='harbor',view='map',pk=null;
+const rnd=()=>{G.rs=G.rs*16807%2147483647;return G.rs/2147483647};
+const any=l=>l.length?l[Math.floor(rnd()*l.length)]:null;
+const say=(t,bad)=>G.feed.unshift([t,bad?1:0]);
+const P=i=>G.p[i],tiesOf=i=>G.ties.filter(t=>t.a===i||t.b===i),oth=(t,i)=>t.a===i?t.b:t.a;
+const seen=i=>{const p=P(i);return p.st==='X'||p.st==='H'?p.st:p.st==='I'&&(p.sym||p.pos)?'I':p.st==='E'&&p.pos?'I':p.st==='R'&&p.kr?'R':'S'};
+const ok=i=>!P(i).q&&(seen(i)==='S'||seen(i)==='R');
+const mor=d=>{G.mor=Math.max(0,Math.min(100,G.mor+d))};
+const pw=i=>ok(i)&&!P(i).gr;
+const bond=(t,d)=>{t.bond=Math.max(1,Math.min(5,t.bond+d))};
+function infect(i,by){const p=P(i);if(p.st!=='S'||p.v&&rnd()>.2)return;p.st='E';p.t=0;p.by=by;p.day=G.day}
+function expose(t,why){if(!t.hid)return;t.hid=0;t.was=1;say('Secret out: '+t.txt+(why?' '+why:''),1);if(t.type==='love')mor(-3);
+ if(t.a==='jonah'&&t.b==='ivy'){const c=tie('cleo','jonah');bond(c,-2);say('Cleo is furious with Jonah. Their tie is weaker.',1)}}
+function newGame(seed,me){G={me:me||null,rs:(seed%2147483646)+1,day:1,ap:4,mor:72,cash:8,p:{},ties:[],feed:[],over:0,ft:1,fk:1,ch:0,mv:1,seed,h:{},k:{},mx:{},cl:{},hy:{},rd:{},ferry:0,cur:0,note:0,vx:0,dose:0,med:1,vis:[],plays:[],taught:[],wx:'cloud',fx:'sun',used:[],ask:null};
+ for(let k=0;k<8;k++)rnd();
+ ids.forEach(i=>G.p[i]={st:'S',t:0,q:0,m:0,by:null,care:null,sym:0,pos:0,kr:0,tr:0,gr:0,v:0,md:0,go:null,fed:0,loc:homeOf(i)});
+ pls.forEach(d=>{G.h[d]=3;G.mx[d]=0});G.h.harbor=26;G.k.harbor=[26,1];
+ KNOWN.forEach(k=>G.ties.push({a:k[0],b:k[1],type:k[2],bond:k[3],hid:0}));
+ SECRET.map(s=>[rnd(),s]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).sort((a,b)=>(b.includes(me)?1:0)-(a.includes(me)?1:0)).slice(0,4).forEach(s=>G.ties.push({a:s[0],b:s[1],type:s[2],bond:s[3],hid:1,txt:s[4]}));
+ G.ties.forEach(t=>t.b0=t.bond);G.wx=roll();G.fx=roll();
+ const z=any(['cleo','kaya','dov','gia','ben','jonah'].filter(i=>i!==me));
+ Object.assign(P(z),{st:'I',t:0,sym:1,by:'@harbor',day:0});
+ const e=any(tiesOf(z).map(t=>oth(t,z)).filter(i=>i!==me));P(e).st='E';P(e).by=z;P(e).day=0;
+ schedule();addH(P(z).loc,10);
+ say(`A ship brought Magpie fever to the harbor. ${nm(z)} is sick, and someone close to ${nm(z)} may already have it.`,1);
+ sel=me||z;place=P(sel).loc;tab='p';pk=null;if(me){P(me).loc=homeOf(me);G.vis=[homeOf(me)];place=homeOf(me);tiesOf(me).filter(t=>t.hid).forEach(t=>say('Your secret: '+t.txt))}}
+function schedule(){const we=G.day%7===6||G.day%7===0;ids.forEach(i=>{const p=P(i);if(p.st==='X')return;if(i===G.me){if(p.st==='H')p.loc='hill';return}const h=homeOf(i);
+ if(p.st==='H'){p.loc='hill';return}if(p.q){p.loc=h;return}let w=p.go&&p.go[1]>0?p.go[0]:workOf(i);
+ if(we&&!p.go){const t=tiesOf(i).filter(t=>t.type!=='rival'&&t.type!=='work'&&P(oth(t,i)).st!=='X').sort((a,b)=>b.bond-a.bond)[0];w=i==='jonah'||i==='cleo'?'market':t?homeOf(oth(t,i)):'market'}
+ if(p.go&&--p.go[1]<=0)p.go=null;
+ if(seen(i)==='I'&&!['ada','ben'].includes(i)&&rnd()<.5)w=h;
+ p.loc=G.cl[w]>0||dist(h,w)>3?h:w})}
+function fall(i){const p=P(i);p.sym=1;mor(-3);say(`${nm(i)} has fallen ill.`+(['elsie','hugo','dov'].includes(i)?' At this age it could turn serious.':''),1);
+ const r=tiesOf(i).find(t=>t.type==='rival'&&!t.hid&&seen(oth(t,i))!=='X');
+ if(r){bond(r,-1);say(`${nm(i)} publicly blames ${nm(oth(r,i))}. It may not be true.`)}
+ const t=tiesOf(i).find(x=>oth(x,i)===p.by);if(!t)return;
+ if(t.hid){if(rnd()>.4)return;expose(t,`It came out because ${nm(i)} got sick.`);p.tr=1}
+ else if(t.type==='family'||t.type==='love'){p.tr=1;bond(t,1);say(`${nm(p.by)} realizes: "${nm(i)} caught it from me." Guilt pulls them closer.`)}}
+const inf=i=>P(i).st==='I'||P(i).st==='E'&&P(i).t>=1;
+const meet=(a,b,x)=>{for(const [s,d] of [[a,b],[b,a]])if(inf(s)&&P(d).st==='S'&&rnd()<x*(P(s).m?.4:1)*(P(d).m?.5:1))infect(d,s)};
+const tie=(a,b)=>G.ties.find(t=>t.a===a&&t.b===b||t.a===b&&t.b===a);
+const weak=i=>tiesOf(i).filter(t=>!t.hid).sort((a,b)=>a.bond-b.bond)[0];
+const peace=t=>{if(t.type==='rival'&&t.bond>=3){t.type='friend';t.peace=1;mor(4);say(`${nm(t.a)} and ${nm(t.b)} made peace. They are friends now.`)}};
+const nurses=i=>tiesOf(i).filter(t=>!t.hid&&ok(oth(t,i))).sort((a,b)=>b.bond-a.bond);
+const cut=p=>(p.care?(p.cb||.4):1)*(p.md?.4:1);
+function doCare(i,o){const p=P(i),n=nm(i),t=tie(o,i);p.care=o;p.cb=t?.65-.07*t.bond:.45;if(t&&t.hid)expose(t,`Nursing ${n} gave it away.`);
+ if(t&&t.type==='rival'){t.type='friend';t.bond=3;t.peace=1;mor(6);say(`${nm(o)} nursed an old rival, ${n}. They made peace.`)}else{if(t)bond(t,1);say(`${nm(o)} is nursing ${n}.${t?' They grow closer.':''}`)}
+ if(p.st!=='H'&&rnd()<.22*(P(o).m?.5:1)*(p.m?.4:1))infect(o,i)}
+function npc(){if(!G.me)return;ids.forEach(i=>{const p=P(i);if(i===G.me||seen(i)==='X')return;
+ if(seen(i)==='I'&&!p.q&&rnd()<.4){p.q=3;say(`${nm(i)} decides to stay home for 3 days.`)}
+ if('IH'.includes(seen(i))&&!p.care&&rnd()<.3){const l=nurses(i).filter(t=>oth(t,i)!==G.me&&t.type!=='rival');if(l.length)doCare(i,oth(l[0],i))}});
+ const hot=pls.filter(d=>G.h[d]>=35).sort((a,b)=>G.h[b]-G.h[a])[0];if(hot&&rnd()<.5){addH(hot,-14);say(`Volunteers cleaned ${pn(hot)}.`)}
+ if(hot&&G.h[hot]>=60&&pw('hugo')&&G.me!=='hugo'&&!G.cl[hot]&&rnd()<.5){G.cl[hot]=3;mor(-2);say(`Mayor Hugo closed ${pn(hot)} for 3 days.`)}
+ if(G.dose>0&&pw('ada')){const i=any(ids.filter(i=>!P(i).v&&seen(i)==='S'&&i!==G.me));if(i){P(i).v=1;G.dose--;say(`Ada vaccinated ${nm(i)}.`)}}}
+function contact(t){const A=P(t.a),B=P(t.b),ha=t.a===G.me?A.loc:homeOf(t.a),hb=t.b===G.me?B.loc:homeOf(t.b);let x=A.loc===B.loc?1:0;if(ha===hb)x+=.5;
+ if(!x){const d=dist(A.loc,B.loc);x=d>2?0:(t.bond>=3?.4:.2)*(d===1?1:.6);if(G.cur)x=0}else if(G.cur)x*=.6;return x}
+function endDay(){if(G.over||G.ask)return;npc();const was={},got2=[];ids.forEach(i=>was[i]=P(i).st);
+ const W=WX[G.wx][2]*(G.note?.75:1);
+ G.ties.forEach(t=>{const A=P(t.a),B=P(t.b);if('XH'.includes(A.st)||'XH'.includes(B.st))return;let sneak=0,c=contact(t);
+  for(const i of [t.a,t.b]){if(!P(i).q)continue;const o=oth(t,i),pull=P(i).fed?0:t.bond>=4&&seen(o)==='I'?.3:t.bond>=4?.07:0;
+   if(i!==G.me&&dist(P(i).loc,P(o).loc)<3&&rnd()<pull*(pw('hugo')?.5:1)){sneak=1;c=1;say(`${nm(i)} broke quarantine to see ${t.hid?'someone':nm(o)}.`,1)}else return}
+  for(const [s,d] of [[t.a,t.b],[t.b,t.a]]){const R=P(s);if(P(d).st!=='S'||!inf(s))continue;
+   let x=TY[t.type][1]*(.55+.12*t.bond)*c*(R.m?.4:1)*(P(d).m?.5:1)*(R.st==='E'?.6:1)*(G.cl[P(s).loc]>0?.7:1)*W;
+   if(R.sym&&R.st==='I'&&t.type!=='family'&&t.type!=='love')x*=.5;if((s==='jonah'&&ok(s))||(d==='jonah'&&ok(d)))x*=1.2;
+   if(rnd()<x)got2.push([d,s])}});
+ const old={...G.h};
+ ids.forEach(i=>{const p=P(i);if(p.st!=='S')return;const d=p.loc;if(rnd()<old[d]/100*.11*(p.m?.5:1)*(p.q?.25:1)*(G.cl[d]>0?.5:1)*W)got2.push([i,'@'+d])});
+ got2.forEach(x=>infect(...x));
+ pls.forEach(d=>{let h=old[d]*(1+.2*W*(G.cl[d]>0?-.6:1)*(G.hy[d]>0?.3:1)*(G.cur?.4:1))-3;
+  ids.forEach(i=>{if(inf(i)&&P(i).loc===d&&P(i).st!=='H')h+=(P(i).q?1:5)*(P(i).m?.4:1)});
+  near(d).forEach(e=>{if(old[e]>old[d])h+=(old[e]-old[d])*.05});G.h[d]=Math.max(0,Math.min(100,h))});
+ if(!G.ferry&&G.wx!=='storm'&&rnd()<.22){addH('harbor',12);say('A ship from Port Vale docked with sick passengers. The harbor virus level rises.',1);G.k.harbor=[G.h.harbor,G.day+1]}
+ G.day++;if(G.day<=DAYS){say('Day '+G.day);G.feed[0][1]=2}
+ ids.forEach(i=>{const p=P(i);if(was[i]==='S'||was[i]==='R'||was[i]==='X')return;p.t++;const full=ids.filter(x=>P(x).st==='H').length>2?1.8:1;
+  if(p.st==='E'&&p.t>=2){p.st='I';p.t=0;if(rnd()>(i==='finn'?.65:.15)*(p.v?2:1))fall(i)}
+  else if(p.st==='I'&&p.t===3&&rnd()<C[i][3]*1.6*(pw('ada')?.5:1)*cut(p)*(p.v?.2:1)){p.st='H';p.t=0;p.sym=1;p.hosp=1;p.q=0;mor(-5);say(`${nm(i)} is in hospital.`,1)}
+  else if(p.st==='I'&&p.t>=(p.md?4:5)){p.st='R';p.kr=p.sym||p.pos;p.q=0;if(p.kr){mor(4);say(`${nm(i)} has recovered${p.care?`. ${nm(p.care)}'s care helped`:''}.`)}}
+  else if(p.st==='H'&&p.t>=3){if(rnd()<.35*full*cut(p)*(pw('ada')?.6:1)){p.st='X';mor(-14);say(`${nm(i)} has died. The valley is grieving.`,1);
+    tiesOf(i).filter(t=>!t.hid&&t.bond>=4).forEach(t=>{const o=oth(t,i);if(P(o).st!=='X'){P(o).gr=3;say(`${nm(o)} is grieving. No role power for 3 days.`,1)}})}
+   else{p.st='R';p.kr=1;mor(5);say(`${nm(i)} came home from hospital.`)}}});
+ ids.forEach(i=>{const p=P(i);if(p.m)p.m--;if(p.gr)p.gr--;if(p.fed)p.fed--;if(p.q){if(seen(i)==='S'){if(!pw('gia'))mor(-1);if(!p.fed&&rnd()<.3){const k=any(tiesOf(i).filter(t=>!t.hid));bond(k,-1);say(`Shut in at home, ${nm(i)} grows apart from ${nm(oth(k,i))}.`)}}
+   p.q--;if(!p.q&&p.st!=='X')say(`${nm(i)} is out of quarantine.`)}});
+ pls.forEach(d=>{if(G.cl[d]>0){G.cl[d]--;mor(-1);if(!G.cl[d])say(`${pn(d)} has reopened.`)}if(G.hy[d]>0)G.hy[d]--;
+  if(G.h[d]>=60){mor(-2);if(old[d]<60)say(`Outbreak in ${pn(d)}. Everyone there is at high risk.`,1)}G.mx[d]=Math.max(G.mx[d],G.h[d])});
+ for(const r in G.rd)if(G.rd[r]>0&&!--G.rd[r])say(`${r} is open again.`);
+ if(G.ferry&&!--G.ferry)say('The ferry is running again.');if(G.cur)G.cur--;if(G.note)G.note--;
+ ids.forEach(i=>{if('IH'.includes(seen(i)))mor(-1)});if(pw('dov'))mor(1);if(pw('jonah'))mor(1);
+ if(!pw('dov')&&!pw('leo')){mor(-5);say('No bread and no harvest. Shelves are empty.',1)}
+ if(pw('cleo')&&rnd()<.1){const h=G.ties.filter(t=>t.hid);if(h.length)expose(any(h),'Cleo printed the story.')}
+ addVx((pw('ada')?3:0)+(pw('ivy')?3:0));
+ pay(G.me?1:4-(G.cl.market>0?1:0)-(G.ferry?1:0)-pls.filter(d=>G.h[d]>=60).length);
+ G.wx=G.fx;G.fx=roll();schedule();if(G.wx==='storm')say('A storm has closed all three bridges.');
+ G.ap=!G.me?4:seen(G.me)==='H'?0:seen(G.me)==='I'?1:4;G.ft=1;G.fk=1;G.ch=0;G.mv=1;
+ if(G.me&&P(G.me).st==='X')G.over='dead';else if(G.mor<=0)G.over='morale';else if(pls.filter(d=>G.h[d]>=60).length>=5)G.over='overrun';
+ else if(!ids.some(i=>'EIH'.includes(P(i).st))&&pls.every(d=>G.h[d]<5))G.over='gone';else if(G.day>DAYS)G.over='time';dilemma()}
+function addVx(x){const b=G.vx;G.vx=Math.min(100,G.vx+x);if(b<100&&G.vx>=100){G.dose+=3;mor(8);say('The vaccine is ready. The first 3 doses have been made.')}}
+// ---------- actions ----------
+const pct=(a,b)=>[a,b];
+const peopleHere=()=>ids;
+const ACT={
+test:{k:'p',n:'Test',d:'Find hidden fever',c:1,no:i=>seen(i)!=='S'?'Not needed':'',run:i=>{const p=P(i),n=nm(i);if(pw('ben'))G.ft=0;if(p.st==='E'||p.st==='I'){p.pos=1;say(`Test: ${n} is positive, even with no symptoms.`,1)}else if(p.st==='R'){p.kr=1;say(`Test: ${n} already had the fever.`)}else say(`Test: ${n} is negative today.`)}},
+talk:{k:'p',n:'Talk',d:'Hear a secret or grow closer',c:0,no:i=>i===G.me?'Only for others':seen(i)==='H'?'In hospital':'',run:talk},
+gift:{k:'p',n:'Send a food parcel',d:'Morale +2. In quarantine, they will not sneak out',c:1,no:i=>i===G.me?'Only for others':seen(i)==='H'?'In hospital':'',run:i=>{mor(2);P(i).fed=4;const t=G.me&&tie(G.me,i);if(t)bond(t,1);else if(!G.me&&weak(i))bond(weak(i),1);say(`A food parcel reached ${nm(i)}.`)}},
+mask:{k:'p',n:'Mask',d:'Cuts spread both ways',c:0,no:i=>P(i).m?'Already masked':seen(i)==='H'?'In hospital':'',run:i=>{P(i).m=pw('ivy')?6:3;say(`${nm(i)} wears a mask for ${P(i).m} days.`)}},
+quar:{k:'p',n:'Quarantine',d:'Stay home for 4 days',c:0,no:i=>P(i).q?'Already at home':'HR'.includes(seen(i))?'Not needed':'',run:i=>{const t=G.me&&tie(G.me,i);if(G.me&&i!==G.me&&G.me!=='hugo'&&!(t&&t.bond>=3)){if(t)bond(t,-1);say(`${nm(i)} refuses to stay home.`)}else{P(i).q=4;P(i).loc=homeOf(i);mor(-1);say(`${nm(i)} is in quarantine for 4 days.`)}}},
+care:{k:'p',n:'Nurse',d:'Serious illness is less likely',c:0,no:i=>!'IH'.includes(seen(i))?'Not sick':P(i).care?nm(P(i).care)+' is helping':G.me?(i===G.me?'Only for others':ok(G.me)?'':'You are not well'):nurses(i).length?'':'Nobody close is well',
+ pick:i=>G.me?null:nurses(i).map(t=>{const o=oth(t,i);return [o,`${nm(o)} (${t.bond} of 5 close)`,(t.type==='rival'?'Rival. Nursing makes peace. ':'')+(t.bond>=4?'Helps a lot. ':t.bond===3?'Helps. ':'Helps a little. ')+(seen(o)==='R'?'Cannot catch it again.':'Could catch it.')]}),run:(i,o)=>doCare(i,G.me||o)},
+med:{k:'p',n:'Give medicine',d:'Uses 1 medicine. Faster, safer recovery',c:0,no:i=>!'IH'.includes(seen(i))?'Not sick':P(i).md?'Already given':G.med<1?'No medicine left':'',run:i=>{G.med--;P(i).md=1;say(`${nm(i)} got medicine.`)}},
+vax:{k:'p',n:'Vaccinate',d:'Uses 1 dose. Infection 80% less likely',c:0,no:i=>P(i).v?'Already vaccinated':G.dose<1?'No doses yet':'SR'.includes(seen(i))?'':'Too sick',run:i=>{G.dose--;P(i).v=1;say(`${nm(i)} is vaccinated.`)}},
+trace:{k:'p',n:'Trace',d:'Find where they caught it',c:0,no:i=>!'IHR'.includes(seen(i))||!got(i)?'No known infection':P(i).tr?'Already traced':'',run:i=>{const p=P(i),n=nm(i);if(p.by[0]==='@'){p.tr=1;say(`Trace: ${n} caught it from strangers in ${pn(p.by.slice(1))}.`,1);return}const t=tie(i,p.by);if(t&&t.hid&&!t.kn&&!mine(t))say(`Trace: nobody ${n} admits meeting fits. ${n} is hiding someone.`,1);else{p.tr=1;if('EI'.includes(P(p.by).st))P(p.by).pos=1;say(`Trace: ${n} caught it from ${nm(p.by)}.`,1)}}},
+reloc:{k:'p',n:'Send somewhere',d:'They spend 3 days in another place',c:1,no:i=>i===G.me?'Use travel instead':P(i).q?'In quarantine':seen(i)==='H'?'In hospital':'',pick:i=>pls.filter(d=>d!==P(i).loc&&dist(P(i).loc,d)<99).map(d=>[d,pn(d),known(d)===null?'Virus level unknown':'Virus level: '+LV[lvl(known(d))]]),run:(i,d)=>{P(i).go=[d,3];P(i).loc=d;say(`${nm(i)} will spend 3 days in ${pn(d)}.`)}},
+intro:{k:'p',n:'Introduce',d:'Start a friendship with someone in the same place',c:0,no:i=>ACT.intro.pick(i).length?'':'Nobody new here',pick:i=>here(P(i).loc).filter(o=>o!==i&&!tie(i,o)).map(o=>[o,nm(o),'New friends can nurse each other, and infect each other.']),run:(i,o)=>{G.ties.push({a:i,b:o,type:'friend',bond:2,b0:0,hid:0});mor(2);say(`${nm(i)} and ${nm(o)} are new friends.`)}},
+recon:{k:'p',n:'Make up',d:'Repair one weak tie by 2',c:0,no:i=>ACT.recon.pick(i).length?'':'No weak ties',pick:i=>tiesOf(i).filter(t=>!t.hid&&t.bond<=3&&P(oth(t,i)).st!=='X').map(t=>[oth(t,i),nm(oth(t,i)),`${TY[t.type][0]}, ${t.bond} of 5 close`]),run:(i,o)=>{const t=tie(i,o);bond(t,2);say(`${nm(i)} and ${nm(o)} talked it through.`);peace(t)}},
+split:{k:'p',n:'Keep apart',d:'Two people agree not to meet. Tie drops 1',c:0,no:i=>ACT.split.pick(i).length?'':'No ties to cut',pick:i=>tiesOf(i).filter(t=>!t.hid&&t.bond>1).map(t=>[oth(t,i),nm(oth(t,i)),`${TY[t.type][0]}, ${t.bond} of 5 close`]),run:(i,o)=>{bond(tie(i,o),-1);P(i).m=Math.max(P(i).m,2);P(o).m=Math.max(P(o).m,2);say(`${nm(i)} and ${nm(o)} keep their distance and mask up for 2 days.`)}},
+go:{k:'d',n:'Travel here',d:'First trip each day uses no action',c:0,no:d=>!G.me?'x':P(G.me).loc===d?'You are here':P(G.me).q||seen(G.me)==='I'?'You are stuck at home':near(P(G.me).loc).includes(d)?'':'No open road from '+pn(P(G.me).loc),run:d=>{P(G.me).loc=d;if(!G.vis.includes(d))G.vis.push(d);say(`You travel to ${pn(d)}.`)}},
+work:{k:'d',n:'Work a shift',d:'Earn 3 coins',c:0,no:d=>!G.me?'x':workOf(G.me)===d?'':'Not your workplace',run:d=>{pay(3);say('You worked a shift and earned 3 coins.')}},
+listen:{k:'d',n:'Ask around',d:'A rough guess at the virus level',c:0,no:d=>G.me?'':'x',run:d=>{const g=Math.max(0,Math.min(100,G.h[d]+(rnd()-.5)*24));G.k[d]=[g,G.day];say(`People in ${pn(d)} say the virus level is ${LV[lvl(g)].toLowerCase()}. They could be wrong.`)}},
+survey:{k:'d',n:'Test the water',d:'Find the true virus level',c:1,no:()=>'',run:d=>{G.k[d]=[G.h[d],G.day];say(`Water test: the virus level in ${pn(d)} is ${LV[lvl(G.h[d])].toLowerCase()} (${Math.round(G.h[d])} of 100).`,G.h[d]>=35)}},
+clean:{k:'d',n:'Clean and air out',d:'Virus level −20',c:2,no:()=>'',run:d=>{addH(d,-20);if(G.k[d])G.k[d]=[Math.max(0,G.k[d][0]-20),G.day];say(`${pn(d)} was cleaned and aired out.`)}},
+clinic:{k:'d',n:'Pop-up clinic',d:'Tests everyone in this place',c:3,no:d=>here(d).length?'':'Nobody is here',run:d=>{let f=[];here(d).forEach(i=>{if('EI'.includes(P(i).st)&&!P(i).pos&&seen(i)==='S'){P(i).pos=1;f.push(nm(i))}if(P(i).st==='R')P(i).kr=1});G.k[d]=[G.h[d],G.day];say(`Clinic in ${pn(d)}: ${f.length?'hidden fever found in '+f.join(', '):'no hidden fever found'}.`,f.length)}},
+teach:{k:'d',n:'Teach hygiene',d:'Virus grows much slower for 4 days',c:1,no:d=>G.hy[d]>0?'Already taught':'',run:d=>{G.hy[d]=4;if(!G.taught.includes(d))G.taught.push(d);say(`People in ${pn(d)} learned to stop the spread.`)}},
+close:{k:'d',n:'Close this place',d:'3 days. Virus level falls. Morale −3',c:0,no:d=>G.cl[d]>0?'Already closed':'',run:d=>{G.cl[d]=3;mor(-3);ids.forEach(i=>{if(i!==G.me&&P(i).loc===d&&homeOf(i)!==d&&P(i).st!=='H'&&P(i).st!=='X')P(i).loc=homeOf(i)});say(`${pn(d)} is closed for 3 days.`)}},
+road:{k:'d',n:'Block a road',d:'4 days. People cannot cross',c:1,no:d=>ACT.road.pick(d).length?'':'No open road',pick:d=>RD.filter(r=>(r[0]===d||r[1]===d)&&!(G.rd[r[2]]>0)).map(r=>[r[2],r[2],`Between ${pn(r[0])} and ${pn(r[1])}`]),run:(d,r)=>{G.rd[r]=4;mor(-1);say(`${r} is blocked for 4 days.`);schedule()}},
+supply:{k:'d',n:'Supply drop',d:'Morale +6, and food for everyone here',c:2,no:()=>'',run:d=>{mor(6);here(d).forEach(i=>P(i).fed=3);say(`Food and supplies reached ${pn(d)}.`)}},
+event:{k:'d',n:'Hold a festival',d:'Morale +10. Virus level +9 here',c:1,no:d=>G.cl[d]>0?'Place is closed':'',run:d=>{mor(10);addH(d,9);here(d).forEach(a=>here(d).forEach(b=>{if(a<b)meet(a,b,.12)}));if(!G.plays.includes(d))G.plays.push(d);say(`${pn(d)} held a festival.`)}},
+research:{k:'t',n:'Vaccine research',d:'Progress +14. After 100, makes 2 doses',c:2,no:()=>'',run:()=>{if(G.vx>=100){G.dose+=2;say('Two more vaccine doses were made.')}else{addVx(14);say(`Vaccine research is at ${G.vx} of 100.`)}}},
+brew:{k:'t',n:'Make medicine',d:'Get 2 medicine',c:2,no:()=>'',run:()=>{G.med+=2;say('Two medicine packs were made.')}},
+notice:{k:'t',n:'Public notice',d:'All spread 25% lower for 3 days',c:1,no:()=>G.note?'Already posted':'',run:()=>{G.note=4;say('A public notice asks everyone to be careful.')}},
+fund:{k:'t',n:'Raise money',d:'Get 5 coins. Morale −2',c:0,no:()=>'',run:()=>{pay(5);mor(-2);say('The valley raised 5 coins.')}},
+ferry:{k:'t',n:'Stop the ferry',d:'4 days. No sick ships. 1 coin less a day',c:0,no:()=>G.ferry?'Already stopped':'',run:()=>{G.ferry=4;mor(-2);say('The ferry from Port Vale is stopped for 4 days.')}},
+curfew:{k:'t',n:'Curfew',d:'2 days. Far fewer meetings. Morale −7',c:0,no:()=>G.cur?'Already on':'',run:()=>{G.cur=2;mor(-7);say('A curfew keeps people in for 2 days.')}},
+cheer:{k:'t',n:'Lift spirits',d:'Morale +3, once a day',c:0,no:()=>!G.me?'x':G.ch?'Done for today':'',run:()=>{G.ch=1;mor(3);say(`${nm(G.me)} lifted everyone's spirits.`)}}};
+function talk(i){if(pw('kaya'))G.fk=0;const n=nm(i);
+ if(G.me){let t=tie(G.me,i);const h=tiesOf(i).find(x=>x.hid&&!x.kn&&!mine(x));
+  if(!t&&G.me!=='cleo'&&G.me!=='kaya'){t={a:G.me,b:i,type:'friend',bond:1,b0:0,hid:0};G.ties.push(t);say(`You got to know ${n}.`)}
+  else if(h&&(!t||t.bond>=3)){h.kn=1;say(`${n} tells you a secret: ${h.txt} Only you know.`)}
+  else if(t&&t.bond<5){bond(t,pw('elsie')?2:1);say(`You and ${n} grow closer.${h?' But '+n+' does not trust you with a secret yet.':''}`);peace(t)}else say(`A good talk with ${n}. Nothing new.`);return}
+ const h=tiesOf(i).find(t=>t.hid);if(h){expose(h,`${n} told you.`);return}
+ const t=tiesOf(i).filter(t=>P(oth(t,i)).st!=='X').sort((a,b)=>a.bond-b.bond)[0];
+ if(t&&t.bond<5){bond(t,pw('elsie')?2:1);mor(1);say(`${n} has no more secrets. You helped ${n} and ${nm(oth(t,i))} get closer.`);peace(t)}else say(`${n} has no more secrets.`)}
+const SIG={hugo:['close','road','ferry','quar','curfew'],ada:['test','med','research','vax','trace','care'],ben:['test','clinic','med','care','vax'],leo:['supply','fund','clean'],cleo:['trace','survey','notice','talk'],ivy:['test','med','brew','research','vax'],dov:['supply','event','recon'],elsie:['intro','recon','talk'],jonah:['event','fund','intro'],kaya:['teach','notice','intro','talk'],finn:['survey','gift','event'],gia:['reloc','supply','road']};
+const BASE=['talk','gift','mask','quar','care','go','work','listen','clean','cheer'],ANY={hugo:['quar','close','road'],cleo:['trace','talk'],ada:['trace'],gia:['reloc','road'],kaya:['talk']};
+const cost=(a,i)=>a==='test'&&G.ft&&pw('ben')?0:a==='talk'&&G.fk&&pw('kaya')?0:a==='go'&&G.mv?0:1;
+const price=a=>a==='test'&&G.ft&&pw('ben')?0:ACT[a].c;
+const offered=a=>G.me?BASE.includes(a)||SIG[G.me].includes(a):ACT[a].no!==undefined&&!['go','work','listen','cheer'].includes(a);
+function why(a,i){const A=ACT[a],m=G.me;if(G.over||G.ask)return 'Not now';if(!offered(a))return 'Not your skill';
+ if(A.k==='p'&&seen(i)==='X')return 'Has died';
+ if(m){const sm=seen(m),L=P(m).loc,far=(ANY[m]||[]).includes(a);if(sm==='H')return 'You are in hospital';
+  const home=sm==='I'||P(m).q;if(home&&!(a==='talk'||A.k==='p'&&i===m))return 'You are stuck at home';
+  if(A.k==='p'&&i!==m&&!far){if(a==='talk'){if(!tie(m,i)&&P(i).loc!==L)return 'Is at '+pn(P(i).loc)}else if(P(i).loc!==L)return 'Is at '+pn(P(i).loc)}
+  if(A.k==='d'&&a!=='go'&&!far&&i!==L)return 'Go there first'}
+ const n=A.no(i);if(n)return n;if(G.ap<cost(a,i))return 'No actions left';if(G.cash<price(a))return `Needs ${price(a)} coin${price(a)===1?'':'s'}`;return ''}
+const can=(a,i)=>!why(a,i);
+function act(a,i,x){if(!can(a,i))return false;const A=ACT[a],o=A.pick&&A.pick(i);if(o){if(!o.length)return false;if(!o.some(q=>q[0]===x))x=o[0][0]}
+ G.ap-=cost(a,i);const pr=price(a);if(a==='go')G.mv=0;pay(-pr);A.run(i,x);if(G.mor<=0)G.over='morale';return true}
+const ABLE={hugo:'You can close places, block roads, stop the ferry, order quarantine and set a curfew.',ada:'You can test, trace, nurse, give medicine and research the vaccine.',ben:'You can test, run clinics, nurse and give medicine.',leo:'You can send supplies, raise money and clean places.',cleo:'You can trace anyone, test the water, post notices and dig up secrets.',ivy:'You can test, make medicine and research the vaccine.',dov:'You can send supplies, hold festivals and help people make up.',elsie:'You can introduce people, help them make up and hear their secrets.',jonah:'You can hold festivals, raise money and introduce people.',kaya:'You can teach hygiene, post notices and talk to anyone.',finn:'You can test the water, bring food parcels and start festivals.',gia:'You can move people by bus, send supplies and block roads.'};
+const noOut=()=>pls.every(d=>G.h[d]<60);
+const GOAL={hugo:['Finish with no outbreak in any place, and morale of 35 or more.',()=>noOut()&&G.mor>=35],
+ada:['Nobody dies, and the vaccine is ready.',()=>!ids.some(i=>P(i).st==='X')&&G.vx>=100],
+ben:['Leo never catches it.',()=>!got('leo')],
+leo:['The farm never has an outbreak, and you make peace with Dov.',()=>G.mx.farm<60&&tie('dov','leo').type==='friend'],
+cleo:['Find all 4 secrets.',()=>!G.ties.some(t=>t.txt&&t.hid&&!t.kn&&!mine(t))],
+ivy:['The vaccine is ready, and you never catch the fever.',()=>G.vx>=100&&!got('ivy')],
+dov:['Elsie never catches it.',()=>!got('elsie')],
+elsie:['Never catch it, and stay close (4 or more) to Finn and Gia.',()=>!got('elsie')&&tie('finn','elsie').bond>3&&tie('gia','elsie').bond>3],
+jonah:['Hold festivals in 3 places, and never pass the fever on.',()=>G.plays.length>=3&&!ids.some(i=>P(i).by==='jonah')],
+kaya:['Teach hygiene in 4 places, and Finn never catches it.',()=>G.taught.length>=4&&!got('finn')],
+finn:['Visit all 6 places, and never pass it to Elsie or Gia.',()=>G.vis.length>=6&&['elsie','gia'].every(i=>P(i).by!=='finn')],
+gia:['Finn and Elsie never catch it.',()=>!got('finn')&&!got('elsie')]};
+const D=[
+{find:()=>any(ids.filter(i=>seen(i)==='I').flatMap(i=>tiesOf(i).filter(t=>!t.hid&&(t.type==='love'||t.type==='family')&&ok(oth(t,i))).map(t=>[oth(t,i),i]))),
+ q:(a,b)=>`${a} begs to sit with ${b}, who is sick.`,
+ o:[['Let them visit','They grow closer. The visitor may catch it.',(a,b)=>{bond(tie(a,b),1);meet(a,b,.35);say(`You let ${nm(a)} visit ${nm(b)}.`)}],['Say no','Safer, but their tie weakens. Morale −2.',(a,b)=>{bond(tie(a,b),-1);mor(-2);say(`You kept ${nm(a)} away from ${nm(b)}. It hurt them both.`)}]]},
+{find:()=>any(G.ties.filter(t=>t.type==='rival'&&ok(t.a)&&ok(t.b)).map(t=>[t.a,t.b])),
+ q:(a,b)=>`${a} and ${b} are shouting at each other in the square.`,
+ o:[['Step in','Uses 1 action. Their tie improves. At 3 dots they make peace.',(a,b)=>{G.ap--;bond(tie(a,b),1);say(`You calmed ${nm(a)} and ${nm(b)} down.`);peace(tie(a,b))}],['Stay out of it','Their tie weakens. Morale −3.',(a,b)=>{bond(tie(a,b),-1);mor(-3);say(`${nm(a)} and ${nm(b)} fought in public.`)}]]},
+{find:()=>ok('jonah')?['jonah','jonah']:null,q:()=>'Jonah wants to play a concert to cheer everyone up.',
+ o:[['Allow the concert','Morale +8. Hidden fever may spread between people who know each other.',()=>{mor(8);G.ties.forEach(t=>{if(!t.hid&&ok(t.a)&&ok(t.b))meet(t.a,t.b,.2)});say('The whole town came to hear Jonah.')}],['Cancel it','Morale −3.',()=>{mor(-3);say('You cancelled the concert. Jonah played to an empty room.')}]]},
+{find:()=>ok('cleo')&&ids.filter(i=>seen(i)==='I').length>1?['cleo','cleo']:null,q:()=>'Cleo wants to print the names of everyone who is sick.',
+ o:[['Let Cleo print','Shows who infected them, unless the tie is secret. Weakens one tie for each sick person.',()=>{ids.filter(i=>seen(i)==='I').forEach(i=>{const t=P(i).by&&P(i).by!=='out'&&tie(i,P(i).by);if(t&&!t.hid)P(i).tr=1;bond(weak(i),-1)});say('Cleo printed the list. People are pointing fingers.',1)}],['Block the story','Morale +2. Cleo and Hugo grow further apart.',()=>{mor(2);const t=tie('cleo','hugo');bond(t,-1);say('You blocked the story. Cleo suspects Mayor Hugo.')}]]},
+{find:()=>{const i=any(['ada','ben','gia','ivy'].filter(i=>P(i).q&&seen(i)==='S'));return i&&[i,i]},q:a=>`${a} wants to leave quarantine early and get back to work.`,
+ o:[['Let them work','The role power returns. Morale +3. They could still be infected.',a=>{P(a).q=0;mor(3);say(`${nm(a)} went back to work early.`)}],['Keep them home','Safer. Morale −2.',a=>{mor(-2);say(`${nm(a)} stays home, frustrated.`)}]]},
+{find:()=>ok('elsie')&&ok('finn')?['elsie','finn']:null,q:()=>'Elsie wants her grandson Finn to stay the night.',
+ o:[['Let Finn stay','They grow closer. Morale +3. Risky if either has hidden fever.',()=>{bond(tie('elsie','finn'),1);mor(3);meet('elsie','finn',.5);say('Finn spent the night at Elsie\'s.')}],['Say no','Their tie weakens.',()=>{bond(tie('elsie','finn'),-1);say('Finn cried. Elsie waved from the window.')}]]},
+{find:()=>P('dov').q||seen('dov')==='I'?['dov','dov']:null,q:()=>'Dov wants to keep baking from home and leave bread on doorsteps.',
+ o:[['Allow it','Morale +5. If Dov is infected, someone may catch it.',()=>{mor(5);tiesOf('dov').forEach(t=>{const o=oth(t,'dov');if(!t.hid&&ok(o)&&inf('dov')&&P(o).st==='S'&&rnd()<.15)infect(o,'dov')});say('Warm bread appeared on every doorstep.')}],['Close the bakery','Morale −3.',()=>{mor(-3);say('The bakery stays dark.')}]]}];
+const my=fn=>tiesOf(G.me).filter(t=>P(oth(t,G.me)).st!=='X'&&fn(t,oth(t,G.me))).map(t=>[G.me,oth(t,G.me)]);
+const DM=[
+{find:()=>ok(G.me)?any(my((t,o)=>t.type!=='rival'&&seen(o)==='I')):null,q:(a,b)=>`${b} is sick, and asks you to come over.`,
+ o:[['Go to them','You grow closer. You may catch it.',(a,b)=>{const t=tie(a,b);bond(t,1);say(`You sat with ${nm(b)}.`);if(t.hid&&rnd()<.4)expose(t,'A neighbor saw you visit.');meet(a,b,.35)}],['Stay away','Safer, but your tie weakens.',(a,b)=>{bond(tie(a,b),-1);say(`You did not go. ${nm(b)} noticed.`)}]]},
+{find:()=>'I'===seen(G.me)?any(my(t=>t.hid)):null,q:(a,b)=>`You are sick. A contact tracer asks who you met. Do you name ${b}?`,
+ o:[['Tell the truth','Your secret comes out, and they go into quarantine.',(a,b)=>{expose(tie(a,b),'You told the contact tracer.');if(!'HX'.includes(seen(b)))P(b).q=4;say(`${nm(b)} is in quarantine because you named them.`)}],['Lie to protect them','Your secret stays safe and you grow closer. They may spread it.',(a,b)=>{bond(tie(a,b),1);say(`You never mentioned ${nm(b)}.`)}]]},
+{find:()=>ok(G.me)?any(my((t,o)=>t.type==='rival'&&ok(o))):null,q:(a,b)=>`${b} insults you in front of everyone.`,
+ o:[['Apologize first','Your tie improves. At 3 dots you make peace.',(a,b)=>{bond(tie(a,b),1);say(`You offered ${nm(b)} your hand.`);peace(tie(a,b))}],['Shout back','Your tie weakens. Morale −3.',(a,b)=>{bond(tie(a,b),-1);mor(-3);say(`You and ${nm(b)} made a scene.`)}]]},
+{find:()=>ok(G.me)&&ok('jonah')?[G.me,'jonah']:null,q:a=>G.me==='jonah'?'The town begs you to play a concert tonight.':'Jonah is playing a concert tonight. Your friends are going.',
+ o:[['Go','Morale +5. You may catch or pass on hidden fever.',a=>{mor(5);tiesOf(a).forEach(t=>{if(ok(oth(t,a)))meet(a,oth(t,a),.2)});say('What a night. Everyone sang along.')}],['Stay home','Morale −2.',()=>{mor(-2);say('You heard the music from your window.')}]]},
+{find:()=>seen(G.me)==='S'&&!P(G.me).q&&(P(G.me).st!=='S'||rnd()<.3)?[G.me,G.me]:null,q:()=>'You wake up with a scratchy throat. It could be nothing.',
+ o:[['Stay home 2 days','Protects everyone if it is the fever.',a=>{P(a).q=2;say('You stay home, just in case.')}],['Go out anyway','You carry on as normal.',()=>say('You shrug it off and go out.')]]},
+{find:()=>{const l=G.ties.filter(t=>t.hid&&!t.kn&&!mine(t)).flatMap(t=>[t.a,t.b]).filter(i=>tie(G.me,i)&&P(i).st!=='X'&&tie(G.me,i).bond>=3);const b=any(l);return b&&[G.me,b]},q:(a,b)=>{const t=G.ties.find(t=>t.hid&&!t.kn&&!mine(t)&&(t.a===G.ask.b||t.b===G.ask.b));return `${b} trusts you with a secret. ${t.txt}`},
+ o:[['Keep it safe','You grow closer.',(a,b)=>{const t=tiesOf(b).find(t=>t.hid&&!t.kn&&!mine(t));t.kn=1;bond(tie(a,b),1);say(`You keep ${nm(b)}'s secret.`)}],['Tell the town','Everyone learns who may be at risk. They stop trusting you.',(a,b)=>{const t=tiesOf(b).find(t=>t.hid&&!t.kn&&!mine(t));expose(t,'You told everyone.');bond(tie(a,b),-2);say(`${nm(b)} feels betrayed.`,1)}]]},
+{find:()=>P(G.me).q>1&&seen(G.me)==='S'?[G.me,G.me]:null,q:()=>'People need your help, but you are in quarantine.',
+ o:[['Leave early','Morale +3. If you have it, you may spread it.',a=>{P(a).q=0;mor(3);say('You left quarantine early.')}],['Stay put','Morale −2.',()=>{mor(-2);say('You stay put. It is hard.')}]]}];
+D.push(
+{find:()=>G.ferry?null:['cleo','cleo'],q:()=>'A ship waits outside the harbor. It carries food, and some sick sailors.',
+ o:[['Let it dock','4 coins and 1 medicine. Harbor virus level +15.',()=>{pay(4);G.med++;addH('harbor',15);say('The ship docked. The harbor is busier, and riskier.')}],['Turn it away','Morale −3.',()=>{mor(-3);say('The ship sailed on.')}]]},
+{find:()=>G.wx==='rain'||G.wx==='storm'?['gia','gia']:null,q:()=>'The river is rising. Low Bridge may collapse.',
+ o:[['Pay to repair it','Costs up to 3 coins.',()=>{pay(-3);say('Workers saved Low Bridge.')}],['Let it close','Low Bridge is closed for 5 days. Market and Riverside are cut off.',()=>{G.rd['Low Bridge']=5;schedule();say('Low Bridge is closed.')}]]},
+{find:()=>ok('leo')?['leo','leo']:null,q:()=>'Leo wants the harvest fair to go ahead at the farm.',
+ o:[['Allow the fair','6 coins and morale +5. Farm virus level +14.',()=>{pay(6);mor(5);addH('farm',14);say('The harvest fair went ahead.')}],['Cancel it','Morale −4.',()=>{mor(-4);say('The harvest fair was cancelled.')}]]},
+{find:()=>!(G.cl.school>0)&&ok('kaya')?['kaya','kaya']:null,q:()=>'Parents want the school closed.',
+ o:[['Close it 3 days','School virus level falls. Morale −2.',()=>{G.cl.school=3;mor(-2);schedule();say('The school is closed for 3 days.')}],['Keep it open','Morale +2.',()=>{mor(2);say('The school stays open. Some parents are worried.')}]]},
+{find:()=>['hugo','hugo'],q:()=>'Families fleeing Port Vale are at the coast. They ask for shelter.',
+ o:[['Shelter them at the school','Morale +6. School virus level +10.',()=>{mor(6);addH('school',10);say('The school took in families from Port Vale.')}],['Send them to the farm','Morale +3. Farm virus level +6.',()=>{mor(3);addH('farm',6);say('Families from Port Vale are staying at the farm.')}]]});
+DM.push(
+{find:()=>ok(G.me)?[G.me,G.me]:null,q:()=>`A stranger in ${pn(P(G.me).loc)} is coughing and asks you for help.`,
+ o:[['Help them','Morale +4 and 2 coins. You may catch it.',a=>{mor(4);pay(2);if(rnd()<.1+G.h[P(a).loc]/250)infect(a,'@'+P(a).loc);say('You helped a stranger.')}],['Walk away','Morale −1.',()=>{mor(-1);say('You kept your distance.')}]]},
+{find:()=>ok(G.me)&&G.wx==='storm'?[G.me,G.me]:null,q:()=>'The storm is fierce. Neighbors ask to shelter with you.',
+ o:[['Open your door','Morale +5. Virus level here +6.',a=>{mor(5);addH(P(a).loc,6);say('You sheltered your neighbors.')}],['Keep it shut','Morale −3.',()=>{mor(-3);say('You kept your door shut.')}]]},
+{find:()=>ok(G.me)&&P(G.me).loc==='harbor'?[G.me,G.me]:null,q:()=>'A smuggler at the harbor offers you medicine.',
+ o:[['Buy it','Costs up to 3 coins. 2 medicine. Harbor virus level +6.',()=>{pay(-3);G.med+=2;addH('harbor',6);say('You bought medicine from a smuggler.')}],['Report them','Morale +2.',()=>{mor(2);say('You reported a smuggler.')}]]});
+const deck=()=>G.me?DM:D;
+function dilemma(){if(G.me&&'HX'.includes(seen(G.me)))return;if(G.over||rnd()>(G.me?.75:.55))return;const L=deck().map((d,k)=>[k,G.used&&G.used.includes(k)?null:d.find()]).filter(x=>x[1]);const c=any(L);if(!c)return;
+ (G.used=G.used||[]).push(c[0]);if(G.used.length>4)G.used.shift();G.ask={k:c[0],a:c[1][0],b:c[1][1]}}
+function choose(n){const k=G.ask;if(!k)return;G.ask=null;deck()[k.k].o[n][2](k.a,k.b);if(G.mor<=0)G.over='morale'}
+function face(i,r,plain){const c=C[i],p=plain?{}:P(i),s=plain?(plain===1?'S':plain):seen(i),[,,,,,,,sh,sk,hr,k]=c,w=s==='I'||s==='H';
+ const back={bun:`<circle cx="0" cy="-33" r="10" fill="${hr}"/>`,long:`<path d="M-25-10Q-27 26-18 26H18Q27 26 25-10Z" fill="${hr}"/>`,bob:`<path d="M-26-8V12Q-26 18-18 18H18Q26 18 26 12V-8Z" fill="${hr}"/>`,puff:`<circle cx="0" cy="-12" r="31" fill="${hr}"/>`}[k]||'';
+ const top={hat:`<path d="M-30-17H30V-22H18V-40H-18V-22H-30Z" fill="#2b1436"/>`,straw:`<path d="M-36-16Q0-26 36-16L20-20Q16-38 0-38T-20-20Z" fill="#e6bf55"/>`,chef:`<path d="M-19-18V-28Q-30-34-20-41Q-10-48 0-42Q10-48 20-41Q30-34 19-28V-18Z" fill="#fff" stroke="#b9a37c" stroke-width="2"/>`,cap:`<path d="M-23-14Q-23-36 0-36T23-14H34V-9H-23Z" fill="#1f5fa8"/>`}[k]||`<path d="M-24-4Q-26-30 0-31T24-4Q16-18 0-18T-24-4Z" fill="${hr}"/>`;
+ const ring={S:'#fffaf0',I:'#e0342b',H:'#e0342b',R:'#1592a8',X:'#77707a'}[s];
+ return `<g transform="scale(${r/50})" ${s==='X'?'opacity=".5" style="filter:grayscale(1)"':''}><circle r="50" fill="#2b1436" opacity=".22" cy="4"/><circle r="47" fill="${s==='H'?'#f9c9c4':'#ffe9b8'}" stroke="${ring}" stroke-width="7" ${w?'class="pulse"':''}/><clipPath id="k${i}${r|0}"><circle r="43"/></clipPath><g clip-path="url(#k${i}${r|0})">${back}<path d="M-40 50Q-38 22 0 20Q38 22 40 50Z" fill="${sh}"/><path d="M-7 12H7V26H-7Z" fill="${sk}"/><ellipse cy="-4" rx="22" ry="24" fill="${sk}"/>${top}
+ ${s==='X'?'<path d="M-13-4h8M5-4h8" stroke="#2b1436" stroke-width="3"/>':w?'<path d="M-13-5l7 3M13-5l-7 3" stroke="#2b1436" stroke-width="3" stroke-linecap="round"/><circle cx="-13" cy="6" r="3" fill="#e0342b"/><circle cx="14" cy="4" r="2.6" fill="#e0342b"/><circle cx="9" cy="-13" r="2.2" fill="#e0342b"/>':'<circle cx="-8" cy="-3" r="3" fill="#2b1436"/><circle cx="8" cy="-3" r="3" fill="#2b1436"/>'}
+ ${p.m?'<path d="M-19 2Q0-2 19 2Q18 18 0 20Q-18 18-19 2Z" fill="#fff" stroke="#8fb8c9" stroke-width="1.5"/>':`<path d="${w?'M-7 11Q0 6 7 11':'M-7 8Q0 14 7 8'}" stroke="#2b1436" stroke-width="2.5" fill="none" stroke-linecap="round"/>`}</g>
+ ${p.q&&s!=='X'?'<circle r="55" fill="none" stroke="#2b1436" stroke-width="4" stroke-dasharray="9 7"/><path d="M22 22h26v22H22Z" fill="#2b1436"/><path d="M17 25L35 10 53 25Z" fill="#2b1436"/>':''}</g>`}
+const $=q=>document.getElementById(q),web=$('web'),ST={S:'Looks well',I:'Sick',H:'In hospital',R:'Recovered',X:'Died'};
+const LC=['#3f8f6b','#e0a100','#e8702a','#c81e2b'];
+const ART={
+harbor:'<path d="M-30 10H30L22 24H-20Z" fill="#7a3b1c"/><path d="M0 10V-28" stroke="#2b1436" stroke-width="3"/><path d="M2-26L24 4H2Z" fill="#fffaf0"/><path d="M-3-20L-20 4H-3Z" fill="#f6b93b"/>',
+market:'<rect x="-28" y="-4" width="56" height="28" fill="#fffaf0"/><rect x="-7" y="6" width="14" height="18" fill="#7a3b1c"/><path d="M-32-4L-26-20H26L32-4Z" fill="#c81e2b"/><path d="M-20-4L-16-20H-6L-8-4ZM8-4L6-20H16L20-4Z" fill="#fffaf0"/>',
+hill:'<rect x="-28" y="-14" width="56" height="38" fill="#fffaf0"/><rect x="-28" y="-20" width="56" height="7" fill="#0b6e7f"/><path d="M-4-9H4V-2H11V6H4V13H-4V6H-11V-2H-4Z" fill="#c81e2b"/><path d="M14 14h9v10h-9zM-23 14h9v10h-9z" fill="#0b6e7f"/>',
+school:'<rect x="-30" y="-2" width="60" height="26" fill="#e8a766"/><path d="M-14-2L0-20L14-2Z" fill="#7a3b1c"/><path d="M0-20V-36" stroke="#2b1436" stroke-width="2"/><path d="M0-36h14l-4 5 4 5H0Z" fill="#4b4fb3"/><rect x="-6" y="8" width="12" height="16" fill="#2b1436"/><path d="M-25 6h10v8h-10zM15 6h10v8h-10z" fill="#fffaf0"/>',
+riverside:'<path d="M-28 24V2Q-28-26 0-26T28 2V24Z" fill="#8d6bb8"/><path d="M-18 24V4Q-18-14 0-14T18 4V24Z" fill="#2b1436"/><path d="M-3 16V-4L9-7V12" fill="none" stroke="#f6b93b" stroke-width="3"/><circle cx="-6" cy="16" r="4" fill="#f6b93b"/><circle cx="6" cy="12" r="4" fill="#f6b93b"/>',
+farm:'<path d="M-26 24V-4L-13-22H13L26-4V24Z" fill="#b3321f"/><path d="M-30-3L-14-25H14L30-3" fill="none" stroke="#fffaf0" stroke-width="4"/><path d="M-10 24V4H10V24ZM-10 4L10 24M10 4L-10 24" fill="none" stroke="#fffaf0" stroke-width="3"/>'};
+function mapDraw(){const W=web.clientWidth,H=web.clientHeight;if(!W)return;const pt=W<560,mx=pt?66:80,top=pt?70:96,bot=pt?122:158;
+ const q=(u,v)=>{const x=pt?v:u,y=pt?u:v;return [mx+x*(W-2*mx),top+y*(H-top-bot)]},f=(u,v)=>q(u,v).map(n=>n.toFixed(1)).join(' ');
+ const pos=d=>q(PL[d][2],PL[d][3]);let o='';
+ o+=`<rect width="${W}" height="${H}" fill="var(--land)"/>`;
+ const sea=pt?`M0 0H${W}V18Q${W*.75} 34 ${W*.5} 22T0 46Z`:`M0 ${H}V${H*.35}Q${W*.05} ${H*.5} ${W*.02} ${H*.6}T${W*.07} ${H*.8}T${W*.25} ${H*.94}T${W*.46} ${H}Z`;
+ o+=`<path d="${sea}" fill="var(--sea)"/>`;
+ if(!pt)for(let k=0;k<5;k++){const x=30+k*34,y=56+(k%2)*26;o+=`<path d="M${x-34} ${y+34}L${x} ${y-22}L${x+34} ${y+34}Z" fill="var(--peak)"/><path d="M${x-9} ${y-7}L${x} ${y-22}L${x+9} ${y-7}L${x} ${y-2}Z" fill="#fffaf0" opacity=".85"/>`}
+ if(!pt)for(let k=0;k<6;k++){const x=W-110+(k%3)*44,y=28+Math.floor(k/3)*24;o+=`<rect x="${x-22}" y="${y-8}" width="40" height="16" rx="3" fill="var(--field)"/><path d="M${x-18} ${y-3}h32M${x-18} ${y+3}h32" stroke="var(--land)" stroke-width="2"/>`}
+ const rv=pt?`M${-10} ${q(.52,0)[1]}Q${W*.25} ${q(.49,0)[1]} ${W*.5} ${q(.53,0)[1]}T${W+10} ${q(.52,0)[1]}`:`M${q(.5,0)[0]} -10Q${q(.55,0)[0]} ${H*.25} ${q(.52,0)[0]} ${H*.45}T${q(.53,0)[0]} ${H*.8}T${q(.49,0)[0]} ${H+10}`;
+ o+=`<path d="${rv}" fill="none" stroke="var(--sea)" stroke-width="${pt?16:24}"/>`;
+ RD.forEach(r=>{const a=pos(r[0]),b=pos(r[1]),c=shut(r);o+=`<path d="M${a}L${b}" stroke="var(--road)" stroke-width="${r[3]?13:9}" stroke-linecap="round" ${c?'opacity=".35"':''}/>${r[3]?`<path d="M${a}L${b}" stroke="var(--land)" stroke-width="3" stroke-dasharray="3 9"/>`:''}`;
+  if(c){const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;o+=`<circle cx="${x}" cy="${y}" r="13" fill="#c81e2b"/><rect x="${x-8}" y="${y-2.5}" width="16" height="5" fill="#fff"/>`}});
+ pls.forEach(d=>{const [x,y]=pos(d),k=known(d),l=k===null?-1:lvl(k),on=tab==='d'&&place===d;
+  o+=`<g class="tok" tabindex="0" role="button" id="d-${d}" data-d="${d}" aria-label="${pn(d)}, virus level ${l<0?'unknown':LV[l]}" transform="translate(${x} ${y})"><circle r="${pt?36:44}" fill="${l<0?'var(--unk)':LC[l]}" opacity="${l<0?.85:.9}" stroke="${on?'var(--ink)':'var(--card)'}" stroke-width="${on?5:3}" ${l<0?'stroke-dasharray="7 6"':''}/><g transform="scale(${pt?.8:1})" ${G.cl[d]>0?'opacity=".4"':''}>${ART[d]}</g>
+  <text y="${pt?-39:-49}" text-anchor="middle" font-size="${pt?14:16}">${pn(d)}</text></g>`;
+  const t=`${l<0?'Virus: unknown':'Virus: '+LV[l].toLowerCase()}${G.cl[d]>0?', closed':''}`;
+  o+=`<text x="${x}" y="${y+(pt?50:60)}" text-anchor="middle" font-size="13">${t}</text>`});
+ const tp={},r=pt?13.5:17,sx=pt?44:50,sy=pt?45:55;
+ pls.forEach(d=>{const l=ids.filter(i=>P(i).loc===d&&P(i).st!=='X'),[x,y]=pos(d),n=l.length>6?4:3,s=n===4?sx*.82:sx;l.forEach((i,k)=>{const row=Math.floor(k/n),c=Math.min(n,l.length-row*n);tp[i]=[x+(k%n-(c-1)/2)*s,y+(pt?68:82)+row*sy]})});
+ if(tab==='p')tiesOf(sel).filter(vis).forEach(t=>{const a=tp[t.a],b=tp[t.b];if(!a||!b)return;const mxx=(a[0]+b[0])/2,my=(a[1]+b[1])/2-Math.hypot(a[0]-b[0],a[1]-b[1])*.15;o+=`<path d="M${a}Q${mxx} ${my} ${b}" fill="none" stroke="var(--${t.type})" stroke-width="${1.5+t.bond}" stroke-linecap="round" opacity=".9" ${t.txt?'stroke-dasharray="9 8"':''}/>`});
+ ids.forEach(i=>{const a=tp[i];if(!a)return;o+=`<g class="tok" tabindex="0" role="button" id="t-${i}" data-i="${i}" aria-label="${C[i][0]}, ${C[i][1]}, ${ST[seen(i)]}, in ${pn(P(i).loc)}" transform="translate(${a[0]} ${a[1]})">${sel===i&&tab==='p'?`<circle r="${r*1.28}" fill="var(--ink)"/>`:''}${face(i,r)}<text y="${r+13}" text-anchor="middle" font-size="13">${i===G.me?'You':nm(i)}</text></g>`});
+ put(o)}
+function put(o){const f=document.activeElement&&document.activeElement.id;web.innerHTML=o;if(f&&/^[td]-/.test(f)&&$(f))$(f).focus()}
+function webDraw(){const W=web.clientWidth,H=web.clientHeight;if(!W)return;const pt=W<H*1.05,r=Math.min(38,W/(pt?10.5:17),H/(pt?14:10.5));
+ const pos=i=>{const u=C[i][5]/3,v=C[i][6]/2,x=pt?v:u,y=pt?u:v;return [r+22+x*(W-2*r-44),r+16+y*(H-2*r-76)]};
+ let o=`<rect width="${W}" height="${H}" fill="var(--board)"/>`;
+ G.ties.forEach((t,n)=>{if(!vis(t))return;const [x1,y1]=pos(t.a),[x2,y2]=pos(t.b),L=Math.hypot(x2-x1,y2-y1),b=(t.b==='elsie'&&t.a==='hugo'?-1.6:n%2?1:-1)*L*.1,mxx=(x1+x2)/2+(y2-y1)*b/L,my=(y1+y2)/2-(x2-x1)*b/L,on=sel===t.a||sel===t.b;
+  o+=`<path d="M${x1} ${y1}Q${mxx} ${my} ${x2} ${y2}" fill="none" stroke="var(--${t.type})" stroke-width="${1.5+t.bond*1.1}" stroke-linecap="round" ${t.txt?'stroke-dasharray="9 8"':''} opacity="${on||G.over?1:.5}"/>`});
+ ids.forEach(i=>{const p=P(i);if(!p.by||p.by[0]==='@'||!(p.tr||G.over))return;const [x1,y1]=pos(p.by),[x2,y2]=pos(i),d=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/d,uy=(y2-y1)/d,a=r*1.2,X=x2-ux*a,Y=y2-uy*a;
+  o+=`<path d="M${x1+ux*a} ${y1+uy*a}L${X} ${Y}" stroke="var(--red)" stroke-width="4"/><path d="M${X+ux*6} ${Y+uy*6}L${X-ux*10-uy*8} ${Y-uy*10+ux*8}L${X-ux*10+uy*8} ${Y-uy*10-ux*8}Z" fill="var(--red)"/>`});
+ ids.forEach(i=>{const [x,y]=pos(i);o+=`<g class="tok" tabindex="0" role="button" id="t-${i}" data-i="${i}" aria-label="${C[i][0]}, ${C[i][1]}, ${ST[seen(i)]}" transform="translate(${x} ${y})">${sel===i?`<circle r="${r*1.22}" fill="var(--ink)" opacity=".85"/>`:''}${face(i,r)}<text y="${r*1.22+15}" text-anchor="middle" font-size="${W<520?14:16}">${i===G.me?(W<520?'You':nm(i)+' (you)'):nm(i)}${W<520?'':`<tspan x="0" dy="16" font-size="14" font-weight="700">${C[i][1]}</tspan>`}</text></g>`});put(o)}
+const draw=()=>view==='map'?mapDraw():webDraw();
+const days=n=>n+(n===1?' day':' days');
+function buttons(k,i){if(pk&&pk.k===k&&pk.i===i&&can(pk.a,i)){const l=ACT[pk.a].pick(i);return `<h3>${ACT[pk.a].n}: choose one</h3><div class="pick">${l.map(x=>`<button id="x-${x[0].replace(/ /g,'_')}" data-x="${x[0]}">${x[1]}<small>${x[2]}</small></button>`).join('')}<button id="x-no" data-x="">Cancel</button></div>`}
+ const L=Object.keys(ACT).filter(a=>ACT[a].k===k&&offered(a)&&ACT[a].no(i)!=='x');if(!L.length)return '<p class="note">You have no actions here.</p>';
+ return `<div class="acts">${L.map(a=>{const w=why(a,i),c=price(a),fr=!cost(a,i);return `<button id="a-${a}" data-a="${a}" ${w?'disabled':''}>${ACT[a].n}${c?` <span class="coin">${c} coin${c===1?'':'s'}</span>`:''}${fr&&!w?' <span class="coin">free</span>':''}<small>${w||ACT[a].d}</small></button>`}).join('')}</div>`}
+function panel(){let h=`<div class="tabs" role="tablist">${[['p','Person'],['d','Place'],['t','Valley']].map(x=>`<button id="tab-${x[0]}" role="tab" aria-selected="${tab===x[0]}" data-tab="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+ if(tab==='p'){const i=sel,p=P(i),s=seen(i),c=C[i],by=p.by&&(p.tr||G.over)?`Caught ${p.by[0]==='@'?'in '+pn(p.by.slice(1)):'from '+nm(p.by)}.`:'';
+  const ex=[p.q?`quarantined ${days(p.q)} more`:'',p.m?`masked ${days(p.m)} more`:'',p.v?'vaccinated':'',p.md?'has medicine':'',p.gr?'grieving':''].filter(Boolean);
+  h+=`<div class="who"><svg viewBox="-60 -60 120 120" aria-hidden="true">${face(i,49)}</svg><div><h2>${c[0]}${i===G.me?' (you)':''}</h2><p>${c[1]}, age ${c[2]}</p><p><b style="${'IH'.includes(s)?'color:var(--red)':''}">${ST[s]}${s==='I'&&!p.sym?' (positive test)':''}</b>${ex.length?', '+ex.join(', '):''}. ${by}</p></div></div>
+  ${s==='X'?'':`<p class="pow"><b>Now: ${pn(p.loc)}.</b> Home: ${pn(homeOf(i))}. ${LIVE[i][1]==='bus'?'Drives to a new place each day':'Daytime: '+pn(workOf(i))}.</p>`}
+  <p class="pow">${i===G.me?`<b>Your goal.</b> ${GOAL[i][0]}`:`<b>Role power.</b> ${c[4]}`}</p>${buttons('p',i)}<h3>Ties</h3>${tiesOf(i).filter(vis).map(t=>{const o=oth(t,i);return `<button class="tie" data-i="${o}"><i style="background:var(--${t.type})"></i><span>${nm(o)}: ${TY[t.type][0].toLowerCase()}${t.txt?', secret':''}${t.peace?', made peace':''}</span><span class="pips" aria-label="closeness ${t.bond} of 5">${'●'.repeat(t.bond)}${'○'.repeat(5-t.bond)}</span></button>`}).join('')}`}
+ if(tab==='d'){const d=place,k=known(d);h+=`<div class="who"><svg viewBox="-46 -46 92 92" aria-hidden="true"><circle r="44" fill="${k===null?'var(--unk)':LC[lvl(k)]}"/>${ART[d]}</svg><div><h2>${pn(d)}</h2><p>${PL[d][1]}</p></div></div>
+  <div class="meter"><i style="width:${k===null?0:Math.max(3,k)}%;background:${k===null?'var(--unk)':LC[lvl(k)]}"></i></div><p class="pow"><b>Virus level: ${k===null?'unknown':LV[lvl(k)]+' ('+Math.round(k)+' of 100)'}</b>${k!==null&&!G.over&&G.h[d]<60?`, checked on day ${G.k[d][1]}`:''}.${G.cl[d]>0?` Closed for ${days(G.cl[d])} more.`:''}${G.hy[d]>0?` Hygiene taught, ${days(G.hy[d])} left.`:''}</p>
+  ${buttons('d',d)}<h3>People here</h3><p>${here(d).map(i=>`<button class="chip" data-i="${i}">${nm(i)}</button>`).join('')||'Nobody today.'}</p><h3>Roads</h3>${RD.filter(r=>r[0]===d||r[1]===d).map(r=>`<p class="rd">${r[2]} to ${pn(r[0]===d?r[1]:r[0])}: <b>${G.rd[r[2]]>0?`blocked, ${days(G.rd[r[2]])} left`:shut(r)?'closed by storm':'open'}</b></p>`).join('')}`}
+ if(tab==='t'){const bad=pls.filter(d=>known(d)>=60).length,hs=ids.filter(i=>P(i).st==='H').length;h+=`<h2>The whole valley</h2><p class="pow"><b>Today: ${WX[G.wx][0]}.</b> ${WX[G.wx][1]}</p><p class="pow"><b>Tomorrow: ${WX[G.fx][0]}.</b> ${WX[G.fx][1]}</p>
+  <p class="pow"><b>Vaccine: ${G.vx} of 100.</b> ${G.dose} dose${G.dose===1?'':'s'} ready. Ada and Ivy each add 3 a day while well.</p><div class="meter"><i style="width:${G.vx}%;background:var(--friend)"></i></div>
+  <p class="pow">Medicine: <b>${G.med}</b>. In hospital: <b>${hs}</b>${hs>2?' (over capacity, more will die)':' (safe up to 2)'}. Outbreaks: <b>${bad} of 6 places</b>.${G.ferry?` Ferry stopped, ${days(G.ferry)} left.`:' Ferry running.'}${G.cur?` Curfew, ${days(G.cur)} left.`:''}${G.note?` Public notice, ${days(G.note)} left.`:''}</p>${buttons('t','valley')}`}
+ $('panel').innerHTML=h}
+function story(i){const p=P(i),n=nm(i),from=!p.by?'':p.by[0]==='@'?' in '+pn(p.by.slice(1)):' from '+nm(p.by),gave=ids.filter(x=>P(x).by===i).map(nm),t=tiesOf(i).filter(t=>P(oth(t,i)).st!=='X').sort((a,b)=>b.bond-a.bond)[0];
+ let s=p.st==='S'?`${n} never caught it.`:p.st==='X'?`${n} died after catching it${from}.`:`${n} caught it${from}${p.hosp?', landed in hospital':''}${p.st==='R'?' and recovered':' and is still sick'}.`;
+ if(gave.length)s+=` Passed it to ${gave.join(', ')}.`;if(p.care)s+=` ${nm(p.care)} nursed ${n}.`;
+ const up=tiesOf(i).filter(t=>t.bond>t.b0).map(t=>nm(oth(t,i))),dn=tiesOf(i).filter(t=>t.bond<t.b0).map(t=>nm(oth(t,i)));
+ return s+(p.st==='X'?'':up.length?` Grew closer to ${up.join(', ')}.`:t?` Closest tie: ${nm(oth(t,i))}.`:'')+(p.st!=='X'&&dn.length?` Grew apart from ${dn.join(', ')}.`:'')}
+let cast=1,pickd='officer',guide=0;
+function guideDraw(){$('guide').hidden=!guide;if(!guide)return;const V=(w,x)=>`<svg viewBox="0 0 ${w} 110" aria-hidden="true">${x}</svg>`,F=(i,x,s,r)=>`<g transform="translate(${x} 55)">${face(i,r,s)}</g>`;
+ $('g1').innerHTML=V(300,F('cleo',60,1,36.1)+`<g transform="translate(150 55)"><circle r="42" fill="#fffaf0" stroke="#c81e2b" stroke-width="7"/><path d="M-8-26H8V-8H26V8H8V26H-8V8H-26V-8H-8Z" fill="#c81e2b"/></g>`+F('dov',240,1,36.2));
+ $('g2').innerHTML=V(300,F('jonah',55,'I',38.1)+F('kaya',150,'R',38.2)+`<g transform="translate(245 55)"><circle r="44" fill="none" stroke="var(--ink)" stroke-width="4" stroke-dasharray="9 7"/>${face('ben',34.3,1)}</g>`);
+ $('g3').innerHTML=V(300,LC.concat('var(--unk)').map((c,n)=>`<circle cx="${34+n*58}" cy="55" r="25" fill="${c}" stroke="var(--card)" stroke-width="3"/>`).join(''));
+ $('g4').innerHTML=V(300,F('ivy',52,1,37.4)+`<path d="M104 55H136M126 45L137 55L126 65" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="156" y="12" width="126" height="38" rx="10" fill="var(--btn)"/><rect x="157" y="60" width="124" height="38" rx="10" fill="none" stroke="var(--btn)" stroke-width="2"/><g text-anchor="middle"><text x="219" y="37" font-size="17" style="stroke:none;fill:var(--btnk)">Quarantine</text><text x="219" y="85" font-size="17" style="stroke:none">Mask</text></g>`);
+ $('g5').innerHTML=V(300,`<path d="M55 55H245" stroke="var(--family)" stroke-width="10"/>`+F('gia',55,1,37.5)+F('finn',245,1,37.6));
+ $('g6').innerHTML=V(300,`<circle cx="62" cy="55" r="26" fill="#f6b93b" stroke="var(--ink)" stroke-width="3"/><path d="M62 12V22M62 88V98M19 55H29M95 55H105M32 25L39 32M85 78L92 85M92 25L85 32M32 85L39 78" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M128 55H162M152 45L163 55L152 65" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M244 26A32 32 0 1 0 258 80A34 34 0 0 1 244 26Z" fill="#8d6bb8" stroke="var(--ink)" stroke-width="3"/>`)}
+function tip(){if(G.over)return 'The game is over. Read how it ended above.';if(G.ask)return 'Answer the question above first.';const s=ids.find(i=>seen(i)==='I'&&i!==G.me),me=G.me;
+ if(me&&seen(me)==='H')return 'You are in hospital. Press End the day.';
+ if(G.ap<=0)return 'No actions left. Press End the day.';
+ if(G.day===1&&G.ap===4){if(me)return tab==='p'&&sel===me?'This is you. Read your goal, then choose an action.':'Tap the face marked You to see your goal.';
+  return s&&tab==='p'&&sel===s?`${nm(s)} is sick. Press Quarantine.`:s?`Tap ${nm(s)}, who is sick.`:'Tap a person or a place.'}
+ const n=`${G.ap} ${G.ap===1?'action':'actions'} left. `;
+ if(me&&(P(me).q||seen(me)==='I'))return n+'You are stuck at home. You can still talk to friends.';
+ if(tab==='p'&&pk)return n+'Choose one from the list.';
+ const b=pls.find(d=>known(d)>=35);if(!me&&b)return n+`${pn(b)} has a lot of virus. Try cleaning it.`;
+ if(!me&&s&&!P(s).q)return n+`${nm(s)} is sick and not in quarantine.`;
+ return n+(me?'Tap people near you, or travel to another place.':'Try a gray place: test the water to see its virus level.')}
+function castDraw(){const e=$('cast');e.hidden=!cast;if(!cast){e.innerHTML='';return}const o=pickd==='officer';
+ e.innerHTML=`<h2>Who do you want to be?</h2><div class="faces">${ids.map(i=>`<button id="p-${i}" data-p="${i}" aria-pressed="${pickd===i}"><svg viewBox="-60 -60 120 120" aria-hidden="true">${face(i,48.5,1)}</svg>${nm(i)}<small>${C[i][1]}</small></button>`).join('')}<button id="p-officer" data-p="officer" aria-pressed="${o}"><svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="47" fill="#fffaf0" stroke="#c81e2b" stroke-width="7"/><path d="M-9-28H9V-9H28V9H9V28H-9V9H-28V-9H-9Z" fill="#c81e2b"/></svg>Officer<small>Everyone</small></button></div><div class="end"><p><b>${o?'Health officer.':C[pickd][0]+'.'}</b> ${o?'You can act on every person and place. Keep infections low.':ABLE[pickd]+' Goal: '+GOAL[pickd][0]}</p><button class="go" id="play">${o?'Play as officer':'Play as '+nm(pickd)}</button></div>`}
+const END={gone:'The fever is gone',time:'Eighteen days are over',morale:'The valley has given up',overrun:'The fever has taken over the valley'};
+function render(){guideDraw();castDraw();$('cast').hidden=!cast||!!guide;$('tip').textContent=tip();document.querySelector('.main').inert=!!cast;document.body.classList.toggle('picking',!!cast);
+ $('role').textContent='You: '+(G.me?nm(G.me):'officer');$('sday').textContent=Math.min(G.day,DAYS)+' of '+DAYS;$('sap').textContent=G.ap;$('smor').textContent=G.mor;$('scash').textContent=G.cash;$('swx').textContent=WX[G.wx][0];$('next').disabled=!!G.over||!!G.ask||!!cast;
+ $('jump').textContent=(tab==='p'?nm(sel):tab==='d'?pn(place):'Valley')+': see actions';$('v-map').setAttribute('aria-pressed',view==='map');$('v-web').setAttribute('aria-pressed',view==='web');
+ const k=$('ask');k.hidden=!G.ask;if(G.ask){const d=deck()[G.ask.k];k.innerHTML=`<h2>${d.q(nm(G.ask.a),nm(G.ask.b))}</h2><div class="acts">${d.o.map((o,n)=>`<button id="c-${n}" data-c="${n}">${o[0]}<small>${o[1]}</small></button>`).join('')}</div>`}
+ const dl=[['Day 1',[]]];G.feed.slice().reverse().forEach(([t,b])=>b===2?dl.push([t,[]]):dl[dl.length-1][1].push(`<li class="${b?'bad':''}">${t}</li>`));
+ $('feed').innerHTML=dl.reverse().map(([d,l])=>`<li class="day">${d}</li>`+(l.join('')||'<li>Nothing new so far.</li>')).join('');
+ const e=$('end');e.hidden=!G.over;if(G.over){const nI=ids.filter(got).length,x=ids.filter(i=>P(i).st==='X').length,lost=['dead','morale','overrun'].includes(G.over),won=G.me&&!lost&&GOAL[G.me][1](),
+  S3=G.me?[['Goal met',won],['You never caught it',!got(G.me)],['Nobody died',!x]]:[['6 or fewer caught it',nI<=6],['Nobody died',!x],['No outbreak at the end',noOut()]],st=lost?0:S3.filter(z=>z[1]).length;
+  e.innerHTML=`<h2>${G.over==='dead'?nm(G.me)+' has died':END[G.over]}</h2><p class="stars" aria-label="${st} of 3 stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</p>${G.me?`<p><b>${won?'Goal met':'Goal missed'}.</b> ${GOAL[G.me][0]}</p>`:''}<p>One star each: ${S3.map(z=>z[0]+(z[1]?' (yes)':' (no)')).join(', ')}.${lost?' No stars when the valley or you are lost.':''}</p><p>${nI} of 12 caught it, ${x} died, morale ended at ${G.mor}. Tap Relationships to see who infected whom. Dashed lines were secrets.</p><div class="grid">${ids.map(i=>`<p>${story(i)}</p>`).join('')}</div>`}
+ panel();draw()}
+const pickT=e=>{const g=e.target.closest('[data-i],[data-d]');if(!g)return;pk=null;if(g.dataset.i){sel=g.dataset.i;tab='p'}else{place=g.dataset.d;tab='d'}render()};
+web.addEventListener('click',pickT);web.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickT(e)}});
+const back=id=>{const n=$(id);if(n&&!n.disabled)n.focus()};
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D2=b.dataset,i=tab==='p'?sel:tab==='d'?place:'valley';
+ if(D2.tab){tab=D2.tab;pk=null;render();back(b.id)}
+ else if(D2.x!==undefined&&pk){if(D2.x)act(pk.a,pk.i,D2.x);pk=null;render()}
+ else if(D2.a){const l=ACT[D2.a].pick&&ACT[D2.a].pick(i);if(l){pk={a:D2.a,k:tab,i};render();const n=document.querySelector('[data-x]');if(n)n.focus()}else{act(D2.a,i);render();back(b.id)}}
+ else if(D2.i)pickT(e)});
+$('ask').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){choose(+b.dataset.c);render();$('next').focus()}});
+$('next').addEventListener('click',()=>{pk=null;endDay();render();if(G.ask)$('ask').scrollIntoView({block:'nearest'});if(G.over)$('end').scrollIntoView({block:'nearest'})});
+$('jump').addEventListener('click',()=>{const p=$('panel'),up=p.getBoundingClientRect().top<innerHeight*.5;(up?document.querySelector('.board'):p).scrollIntoView({block:'start'})});
+addEventListener('scroll',()=>{if(G&&$('panel').getBoundingClientRect().top<innerHeight*.5)$('jump').textContent='Back to map';else $('jump').textContent=(tab==='p'?nm(sel):tab==='d'?pn(place):'Valley')+': see actions'},{passive:true});
+$('v-map').addEventListener('click',()=>{view='map';render()});$('v-web').addEventListener('click',()=>{view='web';render()});
+$('how').addEventListener('click',()=>{guide=guide?0:1;render();if(guide){scrollTo(0,0);$('gotit').focus({preventScroll:true})}});
+['gotit','gotit2'].forEach(g=>$(g).addEventListener('click',()=>{guide=0;try{localStorage.setItem('tt-guide','1')}catch(e){}render();scrollTo(0,0);if(cast)$('play').focus({preventScroll:true});else $('how').focus({preventScroll:true})}));
+$('again').addEventListener('click',()=>{pk=null;cast=1;pickd=G.me||'officer';render();scrollTo(0,0)});
+$('cast').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){pickd=b.dataset.p;castDraw();$(b.id).focus()}else if(e.target.closest('#play')){cast=0;newGame(Math.floor(Math.random()*1e9),pickd==='officer'?null:pickd);render();$('next').focus({preventScroll:true})}});
+$('key').innerHTML=Object.entries(TY).map(([k,v])=>`<span><i style="border-color:var(--${k})"></i>${v[0]}</span>`).join('')+'<span>Dashed: secret</span>'+LV.map((l,n)=>`<span><u style="background:${LC[n]}"></u>${n===3?"Outbreak":l+" virus"}</span>`).join('');
+const start=d=>{if(d&&d.G&&d.G.h&&d.G.p){G=d.G;sel=d.sel;tab=d.tab||'p';place=d.place||'harbor';view=d.view||'map';cast=d.cast?1:0}else{newGame(Math.floor(Math.random()*1e9));guide=1;try{if(localStorage.getItem('tt-guide'))guide=0}catch(e){}}render();const ro=new ResizeObserver(draw);ro.observe(web)};
+const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({G,sel,tab,place,view,cast}));
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
+window.tangled={ACT,GOAL,PL,newGame,endDay,act,can,why,choose,nurses,seen,ids,pls,tie,get G(){return G},set sel(v){sel=v},render};
+}</script></body></html>
